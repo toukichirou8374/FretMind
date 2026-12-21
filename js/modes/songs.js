@@ -27,7 +27,7 @@ const CYCLES = {
 
 /** 把曲子轉成伴奏用的時間軸（移調到 key） */
 function songTimeline(song, key) {
-  const p = parseAbc(song.abc);
+  const p = song.data ? { notes: song.data.notes.map(([midi, beat, dur]) => ({ midi, beat, dur })), chords: song.data.chords.map(([beat, sym]) => ({ beat, sym })), beats: song.data.beats, keyPc: song.key } : parseAbc(song.abc);
   const shift = ((mod(key - p.keyPc) + 6) % 12) - 6;
   const bars = song.bars ? song.bars.length : Math.round(p.beats / 4);
   // 每一拍的和弦（記號延續到下一個記號）
