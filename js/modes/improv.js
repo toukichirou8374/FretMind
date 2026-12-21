@@ -10,6 +10,7 @@ import { mic } from '../micinput.js';
 import { genSolo } from '../phrases.js';
 import { improveSolo } from '../improve.js';
 import { shapeFor } from './phrase.js';
+import { findLicks } from '../licks.js';
 import { toggleMic } from '../app.js';
 
 export function tempoField(o, min = 50, max = 240) {
@@ -168,6 +169,8 @@ function makeMode(kind) {
           h('div', { class: 'meter' }, h('i', { style: { width: m.score + '%' } })),
           h('div', { class: 'm-detail' }, m.detail)))));
         if (assisted) box.append(h('p', { class: 'muted' }, 'ℹ️ ' + L('輔助模式下，「彈對的音」是提示幫你的，所以和聲只佔很少分數。分數主要看：強拍落在哪個音、換和弦怎麼走、時間感、樂句和動機。', 'In assisted mode the hints give you the right notes, so harmony counts very little. The score is mostly about which notes land on strong beats, how you move through changes, time feel, phrasing and motifs.', 'アシストモードでは「正しい音」はヒントのおかげなので、ハーモニーの配点はごくわずか。採点の中心は、強拍の音選び・コードチェンジのつなぎ・タイム感・フレーズ・モチーフです。')));
+        const used = lastRun ? findLicks(lastRun.notes) : [];
+        if (used.length) box.append(h('p', { class: 'good' }, '🧠 ' + L('你用了學過的樂句：', 'You used learned licks: ', '覚えたフレーズを使いました：') + used.map((u) => `${u.lick.name()}（${L(`第 ${Math.floor(u.beat / 4) + 1} 小節`, `bar ${Math.floor(u.beat / 4) + 1}`, `${Math.floor(u.beat / 4) + 1} 小節目`)}）`).join('、') + L(' 👍 這就是把語彙用進即興！', ' 👍 That’s vocabulary in action!', ' 👍 語彙をアドリブに活かせています！')));
         if (res.moments.length) box.append(...[h('h4', null, '🔍 ' + L('差在哪裡（具體位置）', 'Where it fell short', 'どこが足りなかったか（具体的な位置）')),
           h('ol', { class: 'moments' }, res.moments.map((m) => h('li', null, m.text))),
           res.momentCount > res.moments.length ? h('p', { class: 'muted' }, L(`另外還有 ${res.momentCount - res.moments.length} 處類似的地方。`, `${res.momentCount - res.moments.length} more similar spots.`, `ほかにも似た箇所が ${res.momentCount - res.moments.length} か所あります。`)) : null].filter(Boolean));
