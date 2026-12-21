@@ -15,8 +15,9 @@ import chordtrans from './modes/chordtrans.js';
 import { assist, free, record } from './modes/improv.js';
 import callresp from './modes/callresp.js';
 import aijam from './modes/aijam.js';
+import songs from './modes/songs.js';
 
-const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp, aijam];
+const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp, aijam, songs];
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 const CATS = [
   { id: 'ear', ja: '🎧 音感・耳コピ', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },

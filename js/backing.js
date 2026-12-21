@@ -63,7 +63,7 @@ const BOSSA2 = [[[0, 0.9], [1.5, 0.45]]];
  * tl: buildTimeline() 的結果
  * 回傳 events（秒）與 segments（每個和弦的起訖時間）
  */
-export function buildBacking(tl, { tempo = 120, style = 'swing', countIn = 1, choruses = 1, drums = true, bass = true, comp = true, ending = true } = {}) {
+export function buildBacking(tl, { tempo = 120, style = 'swing', countIn = 1, choruses = 1, drums = true, bass = true, comp = true, ending = true, compIf = null } = {}) {
   const spb = 60 / tempo, sw = swingRatio(style, tempo);
   const ci = countIn * 4;
   const events = [];
@@ -93,7 +93,7 @@ export function buildBacking(tl, { tempo = 120, style = 'swing', countIn = 1, ch
           prevBass = line[line.length - 1];
         }
       }
-      if (comp) {
+      if (comp && (!compIf || compIf(c * tl.beats + ch.start))) {
         const v = voiceChord(ch.root, ch.q, prevV);
         prevV = v;
         const pats = style === 'bossa' ? (ch.beats >= 4 ? BOSSA4 : BOSSA2) : (ch.beats >= 4 ? COMP4 : COMP2);
