@@ -7,6 +7,9 @@ import { analyzeImprov } from '../scoring.js';
 import { modeOpts, recordSession, settings } from '../store.js';
 import { pickKey, keyOptions, progOptions, big } from './common.js';
 import { mic } from '../micinput.js';
+import { genSolo } from '../phrases.js';
+import { improveSolo } from '../improve.js';
+import { shapeFor } from './phrase.js';
 import { toggleMic } from '../app.js';
 
 export function tempoField(o, min = 50, max = 240) {
@@ -151,7 +154,7 @@ function makeMode(kind) {
         const recP = recMode ? stopRec() : null;
         const res = analyzeImprov(notes, segs, { totalBeats, blues: tl.blues, keyPc: key, sw: bk.sw, spb: bk.spb, assisted });
         res.totalBeats = totalBeats;
-        lastRun = { notes: notes.slice(), tl, o: { ...o }, key };
+        lastRun = { notes: notes.slice(), tl, o: { ...o }, key, segs, totalBeats, sw: bk.sw, spb: bk.spb };
         if (!res.tooFew) recordSession(id, res.total, { prog: o.prog, tempo: o.tempo });
         report(res, segs);
         if (recP) recP.then((r) => { const box = ui.result.querySelector('.report'); if (r && box) box.prepend(recBox(r)); });
@@ -168,6 +171,8 @@ function makeMode(kind) {
         if (res.moments.length) box.append(...[h('h4', null, '🔍 ' + L('差在哪裡（具體位置）', 'Where it fell short', 'どこが足りなかったか（具体的な位置）')),
           h('ol', { class: 'moments' }, res.moments.map((m) => h('li', null, m.text))),
           res.momentCount > res.moments.length ? h('p', { class: 'muted' }, L(`另外還有 ${res.momentCount - res.moments.length} 處類似的地方。`, `${res.momentCount - res.moments.length} more similar spots.`, `ほかにも似た箇所が ${res.momentCount - res.moments.length} か所あります。`)) : null].filter(Boolean));
+        const impBox = h('div', { class: 'improve-box' });
+        box.append(h('div', { class: 'actions' }, btn('✨ ' + L('幫我改好（聽聽看差在哪）', 'Improve my solo (hear the difference)', '改良してもらう（違いを聴く）'), () => improveMine(impBox), 'primary'), btn('🎷 ' + L('聽示範', 'Hear a demo', 'デモを聴く'), demo)), impBox);
         box.append(timeline(res, segs));
         if (res.praise) box.append(h('p', { class: 'good' }, '👍 ' + res.praise));
         if (res.tips.length) box.append(h('h4', null, L('下次可以試試', 'Try next time', '次はこれを試そう')), h('ul', null, res.tips.map((t) => h('li', null, t))));
@@ -185,19 +190,66 @@ function makeMode(kind) {
         return h('div', null, h('h4', null, L('演奏時間軸', 'Your solo', '演奏タイムライン')), wrap,
           h('div', { class: 'legend' }, ['chord', 'tension', 'blue', 'outside'].map((c) => h('span', null, h('i', { class: 'tl-n ' + c }), { chord: L('和弦音', 'Chord', 'コードトーン'), tension: L('延伸音', 'Tension', 'テンション'), blue: L('藍調音', 'Blue', 'ブルーノート'), outside: L('外音', 'Outside', 'アウト') }[c]))));
       }
-      function replay() {
-        if (!lastRun || playing) { if (!lastRun) toast(L('先演奏一次', 'Play once first', 'まず一度演奏してください')); return; }
+      /** 在伴奏上播放一串音（回放、示範、改良版），指板同步亮出位置 */
+      function playOver(r, list, onDone) {
         stop();
         audio.unlock();
-        const r = lastRun;
         const b2 = buildBacking(r.tl, { tempo: r.o.tempo, style: r.o.style, countIn: 1, choruses: r.o.choruses });
         const ev = b2.events.slice();
-        for (const n of r.notes) ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: 0.9, voice: inst.voice, vel: 0.95, dest: bus }) });
+        const sorted = list.slice().sort((x, y) => x.beat - y.beat);
+        const shape = shapeFor(inst, sorted.map((n) => n.midi));
+        sorted.forEach((n, i) => ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, (n.dur ?? 0.5) * b2.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => inst.flash(n.midi, 'ok', shape[i]?.s != null ? shape[i] : undefined) }));
         bk = b2;
-        b2.segments.forEach((s, i) => ev.push({ t: s.t0, ui: () => { curSeg = i; drawChart(); } }));
+        b2.segments.forEach((sg, i) => ev.push({ t: sg.t0, ui: () => { curSeg = i; drawChart(); } }));
         tr = new audio.Transport();
-        tr.onEnd = () => { curSeg = -1; tr = null; drawChart(); };
+        tr.onEnd = () => { curSeg = -1; tr = null; drawChart(); onDone && onDone(); };
         tr.start(ev);
+      }
+      function replay() {
+        if (!lastRun || playing) { if (!lastRun) toast(L('先演奏一次', 'Play once first', 'まず一度演奏してください')); return; }
+        playOver(lastRun, lastRun.notes);
+      }
+      // ---- 🎷 示範：產生幾個版本、挑分數最好的來彈 ----
+      function demo() {
+        if (playing) return;
+        if (o.key === 'random' && !lastRun) build();
+        const r = { tl, o: { ...o }, key };
+        const b2 = buildBacking(tl, { tempo: o.tempo, style: o.style, countIn: 1, choruses: o.choruses });
+        const [lo, hi] = inst.type === 'guitar' ? [52, 79] : [55, 81];
+        let best = null;
+        for (let i = 0; i < 8; i++) {
+          const solo = genSolo(b2.segments, { lo, hi, totalBeats: b2.totalBeats, sw: b2.sw });
+          const res = analyzeImprov(solo, b2.segments, { totalBeats: b2.totalBeats, blues: tl.blues, keyPc: key, sw: b2.sw, spb: b2.spb });
+          if (!best || res.total > best.res.total) best = { solo, res };
+        }
+        ui.result.replaceChildren(h('p', { class: 'muted' }, '🎷 ' + L('示範演奏中…注意聽：句子之間的留白、換和弦時落在 3／7 度、下一句沿用上一句的形狀。指板會亮出每個音的位置。', 'Demo playing… listen for the space between phrases, landing on 3rds/7ths at chord changes, and phrases that reuse the previous shape. The fretboard shows each note.', 'デモ演奏中…フレーズ間の間、コードチェンジで 3・7 度に着地するところ、前のフレーズの形を使い回すところに注目。指板に各音の位置が光ります。')));
+        playOver(r, best.solo, () => {
+          const box = h('div', { class: 'report' }, h('h4', null, '🎷 ' + L('剛才的示範', 'The demo you just heard', 'いまのデモ')),
+            h('p', null, L(`示範得分 ${best.res.total}（${best.res.grade}）。這是同一套評分標準下的參考答案。`, `Demo score ${best.res.total} (${best.res.grade}) – a reference under the same scoring.`, `デモの得点 ${best.res.total}（${best.res.grade}）。同じ採点基準での参考例です。`)),
+            timeline({ ...best.res, totalBeats: b2.totalBeats }, b2.segments),
+            h('div', { class: 'actions' }, btn('🔁 ' + L('再聽一次示範', 'Hear the demo again', 'もう一度デモを聴く'), () => playOver(r, best.solo))));
+          ui.result.replaceChildren(box);
+        });
+      }
+      // ---- ✨ 幫我改好 ----
+      function improveMine(holder) {
+        const r = lastRun;
+        if (!r) return;
+        const [lo, hi] = inst.type === 'guitar' ? [40, 88] : [36, 96];
+        const imp = improveSolo(r.notes, r.segs, { sw: r.sw, totalBeats: r.totalBeats, lo, hi });
+        const before = analyzeImprov(r.notes, r.segs, { totalBeats: r.totalBeats, blues: r.tl.blues, keyPc: r.key, sw: r.sw, spb: r.spb, assisted });
+        const after = analyzeImprov(imp.notes, r.segs, { totalBeats: r.totalBeats, blues: r.tl.blues, keyPc: r.key, sw: r.sw, spb: r.spb, assisted });
+        const shown = imp.changes.slice(0, 10);
+        holder.replaceChildren(
+          h('h4', null, '✨ ' + L('改良版', 'Improved version', '改良版')),
+          h('p', null, L(`保留你的節奏和旋律走向，改了 ${imp.changes.length} 個地方：${before.total} 分（${before.grade}）→ ${after.total} 分（${after.grade}）`, `Kept your rhythm and contour, changed ${imp.changes.length} things: ${before.total} (${before.grade}) → ${after.total} (${after.grade})`, `あなたのリズムと流れはそのまま、${imp.changes.length} か所を修正：${before.total} 点（${before.grade}）→ ${after.total} 点（${after.grade}）`)),
+          h('div', { class: 'actions' },
+            btn('▶ ' + L('聽我的原版', 'Hear my original', '自分の元の演奏'), () => playOver(r, r.notes)),
+            btn('✨ ' + L('聽改良版', 'Hear improved', '改良版を聴く'), () => playOver(r, imp.notes), 'primary')),
+          imp.changes.length ? h('ol', { class: 'moments' }, shown.map((c) => h('li', null, c.text))) : h('p', { class: 'good' }, L('幾乎不用改，很棒！', 'Hardly anything to change – nice!', 'ほとんど直すところなし！')),
+          imp.changes.length > shown.length ? h('p', { class: 'muted' }, L(`另外還有 ${imp.changes.length - shown.length} 處小修改。`, `${imp.changes.length - shown.length} more small edits.`, `ほかに ${imp.changes.length - shown.length} か所の小さな修正。`)) : '',
+          timeline({ ...after, totalBeats: r.totalBeats }, r.segs));
+        holder.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       ui.actions.append(
         btn('▶ ' + L('開始', 'Start', 'スタート'), start, 'primary'),
@@ -205,6 +257,7 @@ function makeMode(kind) {
           if (playing) { const keep = tr; tr = null; const beats = (keep.elapsed() - bk.startT) / bk.spb; keep.stop(); finish(beats); } else stop();
         }),
         btn('🔁 ' + L('回放我的演奏', 'Replay my solo', '自分の演奏を再生'), replay),
+        btn('🎷 ' + L('聽示範', 'Hear a demo', 'デモを聴く'), demo),
         btn('🎲 ' + L('換調', 'New key', 'キーを変える'), () => { if (o.key !== 'random') o.key = 'random'; build(); }),
       );
       build();

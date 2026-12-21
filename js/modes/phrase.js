@@ -7,7 +7,7 @@ import { modeOpts, recordHit } from '../store.js';
 import { pickKey, phraseRange, playPhrase, levelChips, dots } from './common.js';
 
 /** 吉他：替整句挑一組「手不用大移動」的位置（動態規劃，讓格數變化最小） */
-function shapeFor(inst, midis) {
+export function shapeFor(inst, midis) {
   if (inst.type !== 'guitar') return midis.map((m) => ({ midi: m }));
   const cand = midis.map((m) => { const p = inst.positions(m); return p.length ? p : [{ midi: m }]; });
   const cost = (a, b) => (a.f == null || b.f == null ? 0 : Math.abs(a.f - b.f) + (Math.abs(a.s - b.s) > 2 ? 1.5 : 0) + (a.s === b.s && a.f === b.f ? 0 : 0));

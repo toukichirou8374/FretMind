@@ -59,7 +59,7 @@ function chordsFor(level, key) {
 function segRhythm(k, E, { first, last, simple }) {
   const out = [];
   let lead = 0;
-  if (first) lead = simple ? pick([0, 1, 2]) : pick([1, 1, 2, 0]); // 爵士樂句常從反拍開始
+  if (first && E >= 4) lead = simple ? pick([0, 1, 2]) : pick([1, 1, 2, 0]); // 爵士樂句常從反拍開始
   if (lead) out.push(-lead);
   let left = E - lead;
   const minLast = last ? 2 : 1;
@@ -87,6 +87,57 @@ export function genPhrase(level, { key = 0, lo = 52, hi = 76 } = {}) {
   const lv = LEVELS[level] || LEVELS[2];
   const { bars, chords } = chordsFor(level, key);
   const total = lv.n[0] + rand(lv.n[1] - lv.n[0] + 1);
+  const notes = buildLine(chords, lv, { lo, hi, total });
+  return { notes, chords, key, beats: bars * 4 };
+}
+
+/**
+ * 示範獨奏：在整段進行上，一句 1–2 小節、中間留白，句子之間用導音接起來
+ * segs: [{ gStart, beats, root, q }]；回傳 [{ beat, midi, dur }]
+ */
+export function genSolo(segs, { lo = 52, hi = 76, totalBeats, sw = 0.5 }) {
+  const lv = { n: [0, 0], approach: 0.8 };
+  const out = [];
+  const segAt = (x) => segs.find((g) => x >= g.gStart && x < g.gStart + g.beats) || segs[segs.length - 1];
+  const near = (pcs, ref) => { let best = null; for (let m = ref - 6; m <= ref + 6; m++) if (pcs.includes(mod(m)) && (best === null || Math.abs(m - ref) < Math.abs(best - ref))) best = m; return best ?? ref; };
+  let b = Math.random() < 0.5 ? 0 : 0.5, prev = null, lastPh = null;
+  while (b < totalBeats - 2) {
+    const start = Math.floor(b);
+    const len = Math.min(pick([4, 8, 8, 6]), totalBeats - start - (out.length ? 0 : 0));
+    if (len < 2) break;
+    const end = start + len;
+    const win = segs.filter((s) => s.gStart < end && s.gStart + s.beats > start).map((s) => {
+      const a = Math.max(start, s.gStart), z = Math.min(end, s.gStart + s.beats);
+      return { root: s.root, q: s.q, start: a - start, beats: z - a, sym: s.sym };
+    }).filter((c) => c.beats >= 1);
+    let ph;
+    if (lastPh && lastPh.len === len && Math.random() < 0.55) {
+      // 動機發展：沿用上一句的節奏與形狀，移到現在的和弦上（模進）
+      const c0 = segAt(start + lastPh.notes[0].beat);
+      const tgt = near(guideTones(c0.q).map((g) => mod(c0.root + g)), prev ?? lastPh.notes[0].midi);
+      let shift = tgt - lastPh.notes[0].midi;
+      if (lastPh.notes.some((n) => n.midi + shift > hi)) shift -= 12;
+      if (lastPh.notes.some((n) => n.midi + shift < lo)) shift += 12;
+      ph = lastPh.notes.map((n, i) => {
+        const c = segAt(start + n.beat), sc = scaleOf(c.q).map((x) => mod(c.root + x));
+        const last = i === lastPh.notes.length - 1;
+        const pcs = last ? [...guideTones(c.q).map((g) => mod(c.root + g)), c.root] : sc;
+        return { beat: n.beat, dur: n.dur, midi: pcs.includes(mod(n.midi + shift)) ? n.midi + shift : near(pcs, n.midi + shift) };
+      });
+    } else {
+      const total = Math.round(len * (1.3 + Math.random() * 0.5));
+      ph = buildLine(win, lv, { lo, hi, total, prev }).filter((n) => n.midi != null);
+    }
+    lastPh = { len, notes: ph };
+    ph.forEach((n) => { const x = start + n.beat; out.push({ beat: sw > 0.51 && x % 1 === 0.5 ? Math.floor(x) + sw : x, midi: n.midi, dur: n.dur }); });
+    if (out.length) prev = out[out.length - 1].midi;
+    b = end + pick([1, 2, 2, 3, 4]) - (Math.random() < 0.4 ? 0.5 : 0); // 休息後，有時從前一拍的反拍進
+  }
+  return out;
+}
+
+/** 在一串和弦（start 從 0 起算）上組一句：回傳 [{midi|null, dur, beat}] */
+function buildLine(chords, lv, { lo, hi, total, prev: prevIn = null }) {
   // 音符分配到各和弦（依長度）
   const beatsAll = chords.reduce((s, c) => s + c.beats, 0);
   const counts = chords.map((c) => Math.max(2, Math.round((total * c.beats) / beatsAll)));
@@ -96,7 +147,7 @@ export function genPhrase(level, { key = 0, lo = 52, hi = 76 } = {}) {
   const nearestPc = (pc, ref) => { let best = null; for (let m = lo; m <= hi; m++) if (mod(m) === mod(pc) && (best === null || Math.abs(m - ref) < Math.abs(best - ref))) best = m; return best ?? ref; };
 
   const notes = [];
-  let beat = 0, prev = null, forced = null; // forced：上一段已經趨近好的目標音
+  let beat = 0, prev = prevIn, forced = null; // forced：上一段已經趨近好的目標音
   chords.forEach((c, ci) => {
     const first = ci === 0, last = ci === chords.length - 1;
     const rhythm = segRhythm(counts[ci], c.beats * 2, { first, last, simple: lv.simple });
@@ -165,5 +216,5 @@ export function genPhrase(level, { key = 0, lo = 52, hi = 76 } = {}) {
       if (alt.length) notes[j].midi = pick(alt);
     }
   }
-  return { notes, chords, key, beats: bars * 4 };
+  return notes;
 }
