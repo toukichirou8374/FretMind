@@ -1,11 +1,11 @@
 // 離線快取：先回應快取，再背景更新
-const CACHE = 'fretmind-v6';
-const SAMPLES = 'fretmind-samples-v1'; // 音效檔另外存，更新程式時不用重新下載
+const CACHE = 'fretmind-v7';
+const SAMPLES = 'fretmind-samples-v1'; // 音效檔、AI 模型另外存，更新程式時不用重新下載
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
   'js/app.js', 'js/audio.js', 'js/backing.js', 'js/instrument.js', 'js/notation.js', 'js/phrases.js', 'js/scoring.js', 'js/store.js', 'js/theory.js', 'js/ui.js',
   'js/modes/common.js', 'js/modes/phrase.js', 'js/modes/chord.js', 'js/modes/interval.js', 'js/modes/degree.js', 'js/modes/fretnotes.js',
-  'js/modes/reading.js', 'js/modes/chordlive.js', 'js/modes/chordtrans.js', 'js/modes/improv.js', 'js/modes/callresp.js', 'js/micinput.js', 'js/improve.js',
+  'js/modes/reading.js', 'js/modes/chordlive.js', 'js/modes/chordtrans.js', 'js/modes/improv.js', 'js/modes/callresp.js', 'js/micinput.js', 'js/improve.js', 'js/modes/aijam.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  if (new URL(e.request.url).pathname.includes('/samples/')) {
+  if (new URL(e.request.url).pathname.match(/\/(samples|vendor|models)\//)) {
     e.respondWith(caches.open(SAMPLES).then(async (cache) => {
       const hit = await cache.match(e.request);
       if (hit) return hit;

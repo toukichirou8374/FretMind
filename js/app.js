@@ -14,8 +14,9 @@ import chordlive from './modes/chordlive.js';
 import chordtrans from './modes/chordtrans.js';
 import { assist, free, record } from './modes/improv.js';
 import callresp from './modes/callresp.js';
+import aijam from './modes/aijam.js';
 
-const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp];
+const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp, aijam];
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 const CATS = [
   { id: 'ear', ja: '🎧 音感・耳コピ', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },
@@ -166,7 +167,7 @@ function help() {
 <ol><li>毎日ホームの「今日の練習」（10〜15 分）をこなす。</li><li>アドリブはまず「アシスト＋3/7 度ガイドトーンのみ」から。慣れたら「フリー・アドリブ」へ。</li><li>「⚙ 設定」で指板の範囲を狭め（例：5〜9 フレット）、1 つのポジションに集中する。</li></ol>
 <h3>ヒント</h3>
 <ul><li>iPhone ではマナーモード（側面のスイッチ）をオフにしないと音が出ません。イヤホン推奨。</li><li>スマホを横向きにすると指板が広くなります。</li><li>「ホーム画面に追加」するとアプリのように使え、オフラインでも練習できます。</li><li>パソコンでピアノに切り替えると、キーボードの A W S E D F T G Y H U J K で弾けます（Z/X でオクターブ切替）。</li></ul>`;
-  const credits = `<h3>${L('音源', 'Sound credits', '音源')}</h3><p class="muted">${L('吉他、貝斯', 'Guitar & bass', 'ギター・ベース')}：Karoryfer Samples（via tonejs-instruments, Nicholaus Brosowsky）・${L('鋼琴', 'Piano', 'ピアノ')}：Salamander Grand Piano, Alexander Holm — CC BY 3.0</p>`;
+  const credits = `<h3>${L('音源', 'Sound credits', '音源')}</h3><p class="muted">${L('吉他、貝斯', 'Guitar & bass', 'ギター・ベース')}：Karoryfer Samples（via tonejs-instruments, Nicholaus Brosowsky）・${L('鋼琴', 'Piano', 'ピアノ')}：Salamander Grand Piano, Alexander Holm — CC BY 3.0<br>${L('AI 對答', 'AI trading', 'AI 掛け合い')}：Google Magenta Improv RNN・Magenta.js・TensorFlow.js — Apache License 2.0</p>`;
   const instHelp = L(`<h3>🎤 用真的樂器練</h3>
 <p>按右上角 🎤，就能用真的吉他或鋼琴回答所有模式（樂句模仿、音程、和弦構成、即興評分……），「錄音即興」還會把你和樂團一起錄下來。</p>
 <ul><li><b>原聲吉他、鋼琴</b>：直接用手機麥克風，放在樂器前 30–50 公分。</li>

@@ -27,6 +27,7 @@
 | 🎷 即興 | **輔助即興** | 播放 backing track（swing / bossa，11 種常見進行），指板即時顯示根音、3/7 導音、和弦音、音階音，並可預告下一個和弦 |
 | | **自由即興** | 沒有提示，只有伴奏和你的耳朵 |
 | | **錄音即興（真樂器）** | 用手機麥克風或導線接真的吉他/鋼琴，跟樂團一起錄音、回放、存檔並評分 |
+| | **AI 對答（交換四小節）** | 你彈 2 或 4 小節，AI（Google Magenta Improv RNN，在瀏覽器內執行、不連任何 API）聽完順著和弦回答，像跟樂手輪流 solo |
 | | **Call & Response** | 樂團不停，電腦彈 2 小節、你在下 2 小節在拍子上模仿，評音高與節奏 |
 
 ### 🎤 真樂器輸入
@@ -89,6 +90,7 @@ sw.js              離線快取
 Settings → Pages → Source 選 `Deploy from a branch`，Branch 選 `main` / `(root)`。更新檔案後記得把 `sw.js` 裡的 `CACHE` 版本號加一，使用者才會拿到新版。
 
 ## 授權
+- AI 對答：Google Magenta Improv RNN 模型、Magenta.js、TensorFlow.js（Apache License 2.0），見 `vendor/magenta/NOTICE.md`
 
 程式碼：MIT License。歡迎 fork、改進、送 PR。
 

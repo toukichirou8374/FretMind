@@ -325,6 +325,14 @@ export class Transport {
       this.timeouts.push(setTimeout(() => { const f = this.onEnd; this.onEnd = null; f && f(); }, ms));
     }
   }
+  /** 播放中加入新事件（例如 AI 剛想好的句子） */
+  add(evs) {
+    if (!this.events || !evs.length) return;
+    const rest = this.events.slice(this.i).concat(evs).sort((x, y) => x.t - y.t);
+    this.events = this.events.slice(0, this.i).concat(rest);
+    this.duration = Math.max(this.duration, ...evs.map((e) => e.t));
+    if (!this.timer) this.timer = setInterval(() => this.tick(), 25);
+  }
   /** 播放中的時間（秒，相對開始，已補償輸出延遲） */
   elapsed(atAudioTime = ctx.currentTime) { return atAudioTime - latency() - this.t0; }
   stop() {
