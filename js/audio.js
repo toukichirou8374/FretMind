@@ -13,7 +13,10 @@ function init() {
   comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4;
   comp.attack.value = 0.003; comp.release.value = 0.2;
-  master.connect(comp);
+  const shelf = ctx.createBiquadFilter(); // 削掉刺耳高頻
+  shelf.type = 'highshelf'; shelf.frequency.value = 4500; shelf.gain.value = -6;
+  master.connect(shelf);
+  shelf.connect(comp);
   comp.connect(ctx.destination);
   const conv = ctx.createConvolver();
   conv.buffer = impulse(1.7, 3);
@@ -62,8 +65,8 @@ export function createBus(gain = 1) {
 
 // ---------- Karplus-Strong ----------
 const KS = {
-  guitar: { tau: 1.0, bright: 0.42, lp: 0.32, dur: 3, amp: 0.75 },
-  bass: { tau: 1.3, bright: 0.28, lp: 0.16, dur: 2.4, amp: 1.0 },
+  guitar: { tau: 1.0, bright: 0.3, lp: 0.2, dur: 3, amp: 0.8 },
+  bass: { tau: 1.3, bright: 0.22, lp: 0.12, dur: 2.4, amp: 1.0 },
 };
 function renderKS(freq, kind) {
   const p = KS[kind], sr = ctx.sampleRate;
@@ -127,8 +130,8 @@ function piano(midi, t, dur, vel, dest) {
   o1.frequency.value = f; o2.frequency.value = f; o2.detune.value = 6; g2.gain.value = 0.45;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.Q.value = 0.4;
-  lp.frequency.setValueAtTime(Math.min(f * 10, 15000), t);
-  lp.frequency.setTargetAtTime(Math.min(f * 2.4, 9000), t, 0.3);
+  lp.frequency.setValueAtTime(Math.min(f * 6, 6000), t);
+  lp.frequency.setTargetAtTime(Math.min(f * 1.8, 3500), t, 0.25);
   const g = ctx.createGain(), peak = vel * 0.3;
   const tau = clamp(1.5 * Math.pow(261 / f, 0.55), 0.25, 2.8);
   g.gain.setValueAtTime(0.0001, t);
@@ -145,8 +148,8 @@ function ep(midi, t, dur, vel, dest) {
   const f = mtof(midi);
   const car = ctx.createOscillator(), md = ctx.createOscillator(), mg = ctx.createGain();
   car.frequency.value = f; md.frequency.value = f;
-  mg.gain.setValueAtTime(f * 1.5 * vel, t);
-  mg.gain.setTargetAtTime(f * 0.2, t, 0.16);
+  mg.gain.setValueAtTime(f * 0.8 * vel, t);
+  mg.gain.setTargetAtTime(f * 0.12, t, 0.14);
   md.connect(mg); mg.connect(car.frequency);
   const g = ctx.createGain(), peak = vel * 0.17;
   g.gain.setValueAtTime(0.0001, t);
@@ -159,11 +162,79 @@ function ep(midi, t, dur, vel, dest) {
   return handle(g, [car, md]);
 }
 
+// ---------- 真實錄音取樣 ----------
+// 取樣來源與授權見 samples/CREDITS.md（皆為 CC BY 3.0）
+const NOTE = { C: 0, Cs: 1, D: 2, Ds: 3, E: 4, F: 5, Fs: 6, G: 7, Gs: 8, A: 9, As: 10, B: 11 };
+const SAMPLE_SETS = {
+  guitar: { dir: 'guitar', names: 'E2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6', amp: 1.2, release: 0.09 },
+  piano: { dir: 'piano', names: 'A1 C2 Ds2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6 Ds6 Fs6 A6 C7', amp: 1.3, release: 0.14 },
+  bass: { dir: 'bass', names: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3', amp: 1.2, release: 0.06 },
+};
+const banks = {}; // voice -> { state: 'loading'|'ready'|'error', list: [{midi, buffer, offset, gain}] }
+let useSamples = true;
+export function setTone(t) { useSamples = t !== 'synth'; }
+const nameToMidi = (n) => { const m = /^([A-G]s?)(\d)$/.exec(n); return NOTE[m[1]] + 12 * (+m[2] + 1); };
+/** 下載並解碼某個聲部的取樣（只會做一次） */
+export function preload(voice) {
+  const set = SAMPLE_SETS[voice];
+  if (!set || banks[voice]) return banks[voice]?.promise;
+  ready();
+  const bank = (banks[voice] = { state: 'loading', list: [] });
+  bank.promise = Promise.all(set.names.split(' ').map(async (n) => {
+    const res = await fetch(`samples/${set.dir}/${n}.mp3`);
+    if (!res.ok) throw new Error(n);
+    const data = await res.arrayBuffer();
+    const buffer = await new Promise((ok, bad) => ctx.decodeAudioData(data, ok, bad));
+    return { midi: nameToMidi(n), buffer, ...trim(buffer) };
+  })).then((list) => { bank.list = list.sort((a, b) => a.midi - b.midi); bank.state = 'ready'; })
+    .catch(() => { bank.state = 'error'; delete banks[voice]; });
+  return bank.promise;
+}
+// 找出開頭無聲的部分並計算音量正規化
+function trim(buffer) {
+  const d = buffer.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  let i = 0;
+  while (i < d.length && Math.abs(d[i]) < peak * 0.02) i++;
+  return { offset: Math.max(0, i / buffer.sampleRate - 0.002), gain: peak > 0 ? 0.8 / peak : 1 };
+}
+function sampled(midi, t, dur, vel, dest, voice, mellow) {
+  const bank = banks[voice], set = SAMPLE_SETS[voice];
+  let s = bank.list[0];
+  for (const x of bank.list) if (Math.abs(x.midi - midi) < Math.abs(s.midi - midi)) s = x;
+  const src = ctx.createBufferSource();
+  src.buffer = s.buffer;
+  src.playbackRate.value = Math.pow(2, (midi - s.midi) / 12);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vel * set.amp * s.gain, t + 0.004);
+  g.gain.setTargetAtTime(0, t + dur, set.release);
+  let out = src;
+  if (mellow) { // 伴奏和弦：更柔和、退到後面
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.3;
+    src.connect(lp); out = lp;
+  }
+  out.connect(g);
+  g.connect(dest);
+  src.start(t, s.offset);
+  src.stop(t + dur + set.release * 6 + 0.1);
+  return handle(g, [src]);
+}
+const sampleReady = (voice) => {
+  if (!useSamples) return false;
+  if (!banks[voice]) preload(voice);
+  return banks[voice]?.state === 'ready';
+};
+
 /** 播放單音。voice: guitar | piano | ep | bass */
 export function playNote(midi, { time, dur = 1, vel = 0.8, voice = 'piano', dest } = {}) {
   ready();
   const t = Math.max(time ?? ctx.currentTime, ctx.currentTime);
   dest = dest || mainBus;
+  if (voice === 'ep' && sampleReady('piano')) return sampled(midi, t, dur, vel * 0.85, dest, 'piano', true);
+  if (voice !== 'ep' && sampleReady(voice)) return sampled(midi, t, dur, vel, dest, voice, false);
   if (voice === 'guitar' || voice === 'bass') return ks(midi, t, dur, vel, dest, voice);
   if (voice === 'ep') return ep(midi, t, dur, vel, dest);
   return piano(midi, t, dur, vel, dest);
@@ -204,17 +275,17 @@ export function drum(type, time, vel = 1, dest) {
   dest = dest || mainBus;
   switch (type) {
     case 'ride':
-      noise(t, dest, 'highpass', 6000, 0.2 * vel, 0.55);
-      noise(t, dest, 'bandpass', 3400, 0.08 * vel, 0.25, 3);
+      noise(t, dest, 'bandpass', 5200, 0.13 * vel, 0.5, 0.6);
+      noise(t, dest, 'bandpass', 3400, 0.06 * vel, 0.22, 3);
       break;
-    case 'hat': noise(t, dest, 'highpass', 7500, 0.22 * vel, 0.06); break;
-    case 'chh': noise(t, dest, 'highpass', 9000, 0.12 * vel, 0.035); break;
+    case 'hat': noise(t, dest, 'bandpass', 6500, 0.15 * vel, 0.06, 0.8); break;
+    case 'chh': noise(t, dest, 'bandpass', 7500, 0.08 * vel, 0.035, 0.8); break;
     case 'kick': tone(t, dest, 'sine', 120, 45, 0.55 * vel, 0.28); break;
     case 'rim':
       tone(t, dest, 'triangle', 1750, 1750, 0.16 * vel, 0.03);
       noise(t, dest, 'bandpass', 2600, 0.12 * vel, 0.025, 2);
       break;
-    case 'click': tone(t, dest, 'square', vel >= 1 ? 1700 : 1150, vel >= 1 ? 1700 : 1150, 0.08, 0.05); break;
+    case 'click': tone(t, dest, 'triangle', vel >= 1 ? 1500 : 1000, vel >= 1 ? 1500 : 1000, 0.12, 0.05); break;
     default: break;
   }
 }

@@ -14,6 +14,7 @@ const defaults = () => ({
   tapSound: true,
   allNames: false,
   volume: 0.8,
+  tone: 'sample',
   key: 'random',
   hintLabel: 'degree',
 });

@@ -84,4 +84,6 @@ Settings → Pages → Source 選 `Deploy from a branch`，Branch 選 `main` / `
 
 ## 授權
 
-MIT License。歡迎 fork、改進、送 PR。
+程式碼：MIT License。歡迎 fork、改進、送 PR。
+
+音源（`samples/`）：吉他、貝斯為 Karoryfer Samples（經 tonejs-instruments 整理），鋼琴為 Alexander Holm 的 Salamander Grand Piano，皆為 CC BY 3.0，詳見 [samples/CREDITS.md](samples/CREDITS.md)。

@@ -32,6 +32,11 @@ function applySettings() {
   setLang(s.lang);
   setNaming(s.naming);
   audio.setVolume(s.volume);
+  audio.setTone(s.tone);
+  if (s.tone !== 'synth') { // 先載目前樂器，伴奏用的鋼琴與貝斯稍後再載
+    audio.preload(s.instrument === 'guitar' ? 'guitar' : 'piano');
+    setTimeout(() => { audio.preload('piano'); audio.preload('bass'); }, 1500);
+  }
   $('btn-inst').textContent = s.instrument === 'guitar' ? L('🎸 吉他', '🎸 Guitar', '🎸 ギター') : L('🎹 鋼琴', '🎹 Piano', '🎹 ピアノ');
 }
 applySettings();
@@ -160,7 +165,8 @@ function help() {
 <ol><li>毎日ホームの「今日の練習」（10〜15 分）をこなす。</li><li>アドリブはまず「アシスト＋3/7 度ガイドトーンのみ」から。慣れたら「フリー・アドリブ」へ。</li><li>「⚙ 設定」で指板の範囲を狭め（例：5〜9 フレット）、1 つのポジションに集中する。</li></ol>
 <h3>ヒント</h3>
 <ul><li>iPhone ではマナーモード（側面のスイッチ）をオフにしないと音が出ません。イヤホン推奨。</li><li>スマホを横向きにすると指板が広くなります。</li><li>「ホーム画面に追加」するとアプリのように使え、オフラインでも練習できます。</li><li>パソコンでピアノに切り替えると、キーボードの A W S E D F T G Y H U J K で弾けます（Z/X でオクターブ切替）。</li></ul>`;
-  view.replaceChildren(h('section', { class: 'card prose', html: L(zh, en, ja) }));
+  const credits = `<h3>${L('音源', 'Sound credits', '音源')}</h3><p class="muted">${L('吉他、貝斯', 'Guitar & bass', 'ギター・ベース')}：Karoryfer Samples（via tonejs-instruments, Nicholaus Brosowsky）・${L('鋼琴', 'Piano', 'ピアノ')}：Salamander Grand Piano, Alexander Holm — CC BY 3.0</p>`;
+  view.replaceChildren(h('section', { class: 'card prose', html: L(zh, en, ja) + credits }));
 }
 
 // ---------- 設定 ----------
@@ -179,6 +185,7 @@ function openSettings() {
       select(nums(4, 17), s.fretTo, (v) => { const t = +v; updateSettings({ fretTo: t, fretFrom: Math.min(settings().fretFrom, t - 4) }); }))),
     field(L('鋼琴音域', 'Piano range', 'ピアノの音域'), select(pianoRanges, `${s.pianoLo}-${s.pianoHi}`, (v) => { const [a, b] = v.split('-').map(Number); updateSettings({ pianoLo: a, pianoHi: b }); })),
     field(L('練習用的調', 'Practice key', '練習するキー'), select([{ v: 'random', label: L('隨機', 'Random', 'ランダム') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))], s.key, (v) => updateSettings({ key: v }))),
+    field(L('音色', 'Sound', '音色'), chips([{ v: 'sample', label: L('真實錄音', 'Real recordings', '生音（サンプル）') }, { v: 'synth', label: L('合成', 'Synth', 'シンセ') }], s.tone, (v) => updateSettings({ tone: v }))),
     field(L('音量', 'Volume', '音量'), h('input', { type: 'range', min: 0, max: 1.2, step: 0.05, value: s.volume, oninput: (e) => updateSettings({ volume: +e.target.value }) })),
     toggle(L('左手指板', 'Left-handed fretboard', '左利き用指板'), s.leftHanded, (v) => updateSettings({ leftHanded: v })),
     toggle(L('按下時發出聲音', 'Sound on tap', 'タップ時に音を鳴らす'), s.tapSound, (v) => updateSettings({ tapSound: v })),
