@@ -70,7 +70,7 @@ function makePhraseMode(guided) {
           const marks = o.trail ? seq.slice(0, idx).map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) })) : [];
           marks.push({ ...at(idx), cls: 'next', label: String(idx + 1) });
           inst.mark('q', marks);
-          inst.scrollTo(seq[idx].midi);
+          inst.scrollTo(seq[idx].midi, shape[idx]);
         }
       } else if (o.first) inst.mark('q', [{ midi: seq[0].midi, cls: 'target', label: '1' }]);
     }
@@ -85,7 +85,7 @@ function makePhraseMode(guided) {
       ui.result.replaceChildren();
       inst.clear('hint');
       draw();
-      inst.scrollTo(seq[0].midi);
+      inst.scrollTo(seq[0].midi, guided ? shape[0] : undefined);
       setTimeout(play, 250);
     }
     function finish(revealed) {

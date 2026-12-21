@@ -147,8 +147,9 @@ export class InstrumentView {
     }
   }
   /** 依序秀出位置（教學用） */
-  scrollTo(midi) {
-    const p = this.resolve({ midi })[0];
+  /** 捲到某個音；有給位置（pos）就捲到那個位置，不然捲到第一個找得到的位置 */
+  scrollTo(midi, pos) {
+    const p = pos && pos.s != null ? pos : this.resolve({ midi })[0];
     if (!p) return;
     const c = this.center(p), sc = this.host.querySelector('.inst-scroll');
     if (!sc || !c) return;

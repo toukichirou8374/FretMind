@@ -102,7 +102,7 @@ export default {
         staff = renderStaff(box, staffSeq(seq, q.beats), { flat: FLAT_KEYS.has(key), guitar: inst.type === 'guitar', chords: q.chords.map((c) => ({ bar: c.bar, beat: c.start % 4, sym: c.sym })) });
       } else staff = null;
       marks();
-      inst.scrollTo(seq[0].midi);
+      inst.scrollTo(seq[0].midi, shape[0]);
       const acts = [btn('← ' + L('清單', 'List', '一覧'), list)];
       if (step < 3) acts.push(btn('🔁 ' + L('再聽', 'Listen again', 'もう一度'), () => listen()), btn('🐢 ' + L('慢速', 'Slow', 'ゆっくり'), () => listen(0.65)));
       else if (phase !== 'band') acts.push(btn('▶ ' + L('開始（跟樂團）', 'Start with the band', 'バンドとスタート'), band, 'primary'));
@@ -182,7 +182,7 @@ export default {
         inst.flash(midi, 'ok', pos);
         idx++;
         if (idx >= seq.length) { const pass = mistakes <= (step === 0 ? 4 : 2); finish(pass, h('p', null, mistakes ? L(`錯了 ${mistakes} 次`, `${mistakes} mistake(s)`, `ミス ${mistakes} 回`) : L('一次全對！', 'Perfect!', 'ノーミス！'))); }
-        else marks();
+        else { marks(); if (step === 0) inst.scrollTo(seq[idx].midi, shape[idx]); }
       } else {
         mistakes++;
         inst.flash(midi, 'bad', pos);
