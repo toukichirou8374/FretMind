@@ -245,3 +245,14 @@ a.btn { display: inline-block; text-decoration: none; color: inherit; }
 .song-plan .cr-chip { font-size: 13px; padding: 3px 7px; }
 .song-plan .cr-chip small { color: var(--muted); }
 .song-plan .cr-chip.now { outline: 2px solid var(--acc2); }
+/* 手機：連點不放大、長按不跳出選字或選單 */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+button, .chip, .pill, .btn, .cell, .cr-chip, .board, .piano, .nums, .dock { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.board, .piano { -webkit-user-select: none; }
+.staff .chord-sym { font: 700 13px system-ui, sans-serif; fill: #1b1b1b; }
+.staff .sec-box { fill: none; stroke: #333; stroke-width: 1.2; }
+.staff .sec-label { font: 700 11px system-ui, sans-serif; fill: #1b1b1b; text-anchor: middle; }
+.staff .tie { fill: none; stroke: #222; stroke-width: 1.2; }
+.staff .bar-hl { fill: transparent; }
+.staff .bar-hl.on { fill: rgba(80, 160, 255, .28); }
+.lead-sheet { display: block; max-height: 46vh; overflow-y: auto; overflow-x: hidden; }

@@ -226,6 +226,9 @@ export class InstrumentView {
     this.markG = S('g', { class: 'marks' });
     this.flashG = S('g', { class: 'flashes' });
     svg.append(this.markG, this.flashG);
+    // iOS：快速連點不要被當成「點兩下放大」，長按不要跳出選單
+    svg.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    svg.addEventListener('contextmenu', (e) => e.preventDefault());
     svg.addEventListener('pointerdown', (e) => {
       const t = e.target.closest('[data-s]');
       if (!t) return;
@@ -280,6 +283,9 @@ export class InstrumentView {
     this.markG = S('g', { class: 'marks' });
     this.flashG = S('g', { class: 'flashes' });
     svg.append(this.markG, this.flashG);
+    // iOS：快速連點不要被當成「點兩下放大」，長按不要跳出選單
+    svg.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    svg.addEventListener('contextmenu', (e) => e.preventDefault());
     svg.addEventListener('pointerdown', (e) => {
       const t = e.target.closest('[data-m]');
       if (!t) return;

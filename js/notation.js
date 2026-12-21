@@ -14,10 +14,12 @@ const CLEF = 'M4.5,-31 C9,-37 12,-31 7.5,-24 C3,-17 -6,-11 -6,-1 C-6,8 6,11 8.5,
 
 /**
  * notes: [{ midi | null(休止符), dur(拍) }]
- * opts: { flat, guitar(高八度記譜), width }
- * 回傳 { svg, set(i, state) }
+ * opts: { flat, guitar(高八度記譜), width,
+ *         chords:[{bar, beat, sym}]（譜上方的和弦記號）, perLine（每行固定幾小節）, labels:{bar:'A'}（段落記號） }
+ * 音符可帶 tie:true（和前一個音連結線）
+ * 回傳 { svg, set(i, state), hl(bar) }
  */
-export function renderStaff(host, notes, { flat = false, guitar = false, width } = {}) {
+export function renderStaff(host, notes, { flat = false, guitar = false, width, chords = null, perLine = 0, labels = null } = {}) {
   host.replaceChildren();
   const avail = Math.max(240, (width || host.clientWidth || 340) - 4);
   // 分小節
@@ -35,16 +37,18 @@ export function renderStaff(host, notes, { flat = false, guitar = false, width }
   const lines = [];
   let line = [], lw = clefW;
   bars.forEach((b, i) => {
-    if (line.length && lw + barW[i] > avail) { lines.push(line); line = []; lw = clefW; }
+    if (line.length && (perLine ? line.length >= perLine : lw + barW[i] > avail)) { lines.push(line); line = []; lw = clefW; }
     line.push(i); lw += barW[i];
   });
   if (line.length) lines.push(line);
-  const lineH = G * 12;
+  const lineH = G * (chords || labels ? 18 : 12), pad = chords || labels ? 10 : 4;
+  const barBox = [];
+  let prevHead = null;
   const H = lines.length * lineH + 6;
   const svg = S('svg', { width: avail, height: H, class: 'staff', viewBox: `0 0 ${avail} ${H}` });
   const groups = [];
   lines.forEach((ln, li) => {
-    const top = li * lineH + G * 4;
+    const top = li * lineH + G * pad;
     const yOf = (step) => top + 4 * G - (step - 30) * (G / 2);
     for (let k = 0; k < 5; k++) svg.append(S('line', { x1: 0, x2: avail - 1, y1: top + k * G, y2: top + k * G, class: 'sl' }));
     const cg = S('g', { transform: `translate(14,${top + 3 * G})`, class: 'clef' });
@@ -54,7 +58,8 @@ export function renderStaff(host, notes, { flat = false, guitar = false, width }
     svg.append(cg);
     // 小節寬度縮放到整行
     const natural = ln.reduce((s, bi) => s + barW[bi], 0);
-    const scale = li < lines.length - 1 || natural > avail - clefW ? (avail - clefW - 2) / natural : 1;
+    const scale = li < lines.length - 1 || perLine || natural > avail - clefW ? (avail - clefW - 2) / natural : 1;
+    prevHead = null;
     let x = clefW;
     ln.forEach((bi) => {
       const bar = bars[bi];
@@ -75,13 +80,15 @@ export function renderStaff(host, notes, { flat = false, guitar = false, width }
       const beamOf = new Map();
       beams.forEach((pair) => pair.forEach((k) => beamOf.set(k, pair)));
       const stems = {};
+      let barMin = top;
       items.forEach((it, k) => {
         const { n } = it;
         const g = S('g', { class: 'note' });
         groups[n.i] = g;
-        if (n.midi == null) { drawRest(g, it.x, top, n.dur); svg.append(g); return; }
+        if (n.midi == null) { drawRest(g, it.x, top, n.dur); svg.append(g); prevHead = null; return; }
         const sp = spell(n.midi + (guitar ? 12 : 0), flat);
         const y = yOf(sp.step);
+        barMin = Math.min(barMin, y - (n.dur < 4 && sp.step < 34 ? 3.4 * G : 6));
         // 加線
         for (let st = 28; st >= sp.step; st -= 2) g.append(S('line', { x1: it.x - 8, x2: it.x + 8, y1: yOf(st), y2: yOf(st), class: 'ledger' }));
         for (let st = 40; st <= sp.step; st += 2) g.append(S('line', { x1: it.x - 8, x2: it.x + 8, y1: yOf(st), y2: yOf(st), class: 'ledger' }));
@@ -92,6 +99,8 @@ export function renderStaff(host, notes, { flat = false, guitar = false, width }
         }
         const hollow = n.dur >= 2;
         g.append(S('ellipse', { cx: it.x, cy: y, rx: 5.4, ry: 3.9, transform: `rotate(-20 ${it.x} ${y})`, class: hollow ? 'head hollow' : 'head' }));
+        if (n.tie && prevHead) { const yy = Math.max(prevHead.y, y) + 6; g.append(S('path', { d: `M${prevHead.x + 4},${prevHead.y + 5} Q${(prevHead.x + it.x) / 2},${yy + 6} ${it.x - 4},${y + 5}`, class: 'tie' })); }
+        prevHead = { x: it.x, y };
         if (n.dur === 1.5 || n.dur === 3) g.append(S('circle', { cx: it.x + 9, cy: y - (sp.step % 2 === 0 ? 3 : 0), r: 1.6, class: 'dot' }));
         if (n.dur < 4) {
           const pair = beamOf.get(k);
@@ -118,14 +127,28 @@ export function renderStaff(host, notes, { flat = false, guitar = false, width }
         B.g.append(S('line', { x1: B.sx, x2: B.sx, y1: B.y, y2: by, class: 'stem' }));
         svg.append(S('line', { x1: A.sx, x2: B.sx, y1: by, y2: by, class: 'beam' }));
       }
+      const x0 = x;
       x += barW[bi] * scale;
+      barBox[bi] = { x0, x1: x, top };
+      if (chords) for (const c of chords.filter((cc) => cc.bar === bi)) {
+        const it = items.find((q) => Math.abs(q.n.beat - c.beat) < 1e-6);
+        const cx = it ? it.x - 6 : x0 + 6 + (c.beat / 4) * (x - x0 - 12);
+        svg.append(S('text', { x: Math.max(x0 + 3, cx), y: Math.max(top - G * 8, Math.min(top - G * 1.6, barMin - 6)), class: 'chord-sym' }, c.sym));
+      }
+      if (labels && labels[bi]) {
+        svg.append(S('rect', { x: x0 + 1, y: top - G * 9.6, width: 15, height: 14, rx: 3, class: 'sec-box' }));
+        svg.append(S('text', { x: x0 + 8.5, y: top - G * 9.6 + 11, class: 'sec-label' }, labels[bi]));
+      }
       const last = bi === bars.length - 1;
       svg.append(S('line', { x1: x - 1, x2: x - 1, y1: top, y2: top + 4 * G, class: last ? 'bl end' : 'bl' }));
     });
   });
+  // 目前小節的底色（畫在最下層）
+  const hls = barBox.map((b) => { const r = S('rect', { x: b.x0, y: b.top - G * 9.8, width: b.x1 - b.x0, height: G * 15, class: 'bar-hl', rx: 4 }); svg.insertBefore(r, svg.firstChild); return r; });
   host.append(svg);
   return {
     svg,
+    hl(bar) { hls.forEach((r, i) => r.setAttribute('class', i === bar ? 'bar-hl on' : 'bar-hl')); },
     set(i, state) { const g = groups[i]; if (g) g.setAttribute('class', 'note ' + (state || '')); },
   };
 }

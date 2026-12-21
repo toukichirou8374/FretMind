@@ -88,7 +88,7 @@ export default {
   title: () => L('曲目練習（跟老師輪流）', 'Tune practice (take turns)', '曲の練習（先生と交代）'),
   desc: () => L('真正的曲子：曲子一直跑，每 8 小節和老師交換伴奏、主旋律、即興', 'Real tunes: the band keeps going and every 8 bars you swap comping, melody and solo with the teacher', '本物の曲：曲は止まらず、8 小節ごとに伴奏・メロディ・アドリブを先生と交代'),
   mount(root, { inst }) {
-    const o = modeOpts('songs', { song: 'saints', key: 'song', tempo: 0, cycle: 'full', choruses: 3, headOut: true, comp: 'rhythm', guide: true, staff: true, hints: true, exact: false });
+    const o = modeOpts('songs', { song: 'saints', key: 'song', tempo: 0, cycle: 'full', choruses: 3, headOut: true, comp: 'rhythm', guide: true, sheet: true, hints: true, exact: false });
     if (!o.tempo || o.tempo < 60) o.tempo = (SONGS.find((x) => x.id === o.song) || SONGS[0]).tempo;
     let song, tl, melody, bk, tr = null, playing = false, notes = [], secs = [], curSec = -1, curSeg = null, prevFret = 5, mShape = [];
     const tVoice = () => (inst.type === 'guitar' ? 'piano' : 'guitar');
@@ -110,7 +110,7 @@ export default {
           { v: 'rhythm', label: L('只練節奏（點任何地方＝刷和弦）', 'Rhythm only (tap anywhere = chord)', 'リズムだけ（どこを押してもコード）') },
           { v: 'shell', label: L('彈和弦按法（根音、3、7 度）', 'Play shell voicings (R, 3, 7)', 'シェル・ボイシング（R・3・7）') }], o.comp, (v) => { o.comp = v; })),
         toggle(L('主旋律：亮出下一個音的位置', 'Melody: show the next note', 'メロディ：次の音を表示'), o.guide, (v) => { o.guide = v; }),
-        toggle(L('主旋律：顯示譜', 'Melody: show notation', 'メロディ：譜面を表示'), o.staff, (v) => { o.staff = v; }),
+        toggle(L('顯示整首樂譜（旋律＋和弦，像 jam 時拿到的譜）', 'Show the lead sheet (melody + chords, like at a jam)', 'リードシートを表示（メロディ＋コード、ジャムで渡される譜面）'), o.sheet, (v) => { o.sheet = v; sheetFor = null; drawChart(); }),
         toggle(L('即興：亮出 3、7 度與和弦音', 'Solo: show 3rds/7ths and chord tones', 'アドリブ：3・7 度とコードトーンを表示'), o.hints, (v) => { o.hints = v; }),
       ],
     });
@@ -141,6 +141,47 @@ export default {
       drawChart();
     }
 
+    // ---- 整首的 lead sheet：旋律＋和弦記號＋段落記號，目前小節會亮起來 ----
+    let sheetEl = null, sheetApi = null, sheetFor = null;
+    function leadSheetNotes() {
+      const STD = [4, 3, 2, 1.5, 1, 0.5, 0.25], out = [];
+      const push = (midi, start, dur) => {
+        let t = start, left = dur, first = true;
+        while (left > 1e-6) {
+          const barEnd = (Math.floor(t / 4 + 1e-9) + 1) * 4, room = Math.min(left, barEnd - t);
+          const d = STD.find((x) => x <= room + 1e-6) || room;
+          out.push({ midi, dur: d, tie: midi != null && !first });
+          first = false; t += d; left -= d;
+        }
+      };
+      let t = 0;
+      melody.slice().sort((a, b) => a.beat - b.beat).forEach((n) => {
+        if (n.beat < t - 1e-6) return;
+        if (n.beat > t + 1e-6) push(null, t, n.beat - t);
+        const d = Math.min(n.dur, tl.beats - n.beat);
+        push(n.midi, n.beat, d);
+        t = n.beat + d;
+      });
+      if (t < tl.beats - 1e-6) push(null, t, tl.beats - t);
+      return out;
+    }
+    function renderSheet() {
+      const key = song.id + tl.key + inst.type;
+      if (sheetFor === key && sheetEl) return;
+      sheetEl = sheetEl || h('div', { class: 'staff-box lead-sheet' });
+      const labels = {};
+      song.form.forEach((lab, i) => { labels[i * 8] = lab; });
+      const chords = tl.chords.map((c) => ({ bar: c.bar, beat: c.start % 4, sym: c.sym }));
+      const w = ui.stage.clientWidth || 340;
+      sheetApi = renderStaff(sheetEl, leadSheetNotes(), { flat: FLAT_KEYS.has(tl.key), guitar: inst.type === 'guitar', width: w - 28, chords, labels, perLine: w > 640 ? 4 : w > 420 ? 3 : 2 });
+      sheetFor = key;
+    }
+    function sheetBar(bar) {
+      if (!sheetApi || !o.sheet) return;
+      sheetApi.hl(bar);
+      const r = sheetEl.querySelector('.bar-hl.on');
+      if (r) { const y = +r.getAttribute('y'); if (y < sheetEl.scrollTop || y + 80 > sheetEl.scrollTop + sheetEl.clientHeight) sheetEl.scrollTop = Math.max(0, y - 10); }
+    }
     function drawChart() {
       if (!tl) return;
       const k = curSec >= 0 ? curSec : 0, chorus = Math.floor(k / (tl.beats / secBeats));
@@ -161,8 +202,13 @@ export default {
         tl.chords.forEach((c) => { if (c.bar === b) bar.append(h('div', { class: 'cell' + (curSeg && curSeg.idx === tl.chords.indexOf(c) ? ' now' : '') }, h('b', null, c.sym))); });
         chart.append(bar);
       }
-      const hold = ui.stage.querySelector('.staff-box') || h('div', { class: 'staff-box' });
-      ui.stage.replaceChildren(status, plan, hold, chart);
+      const hold = ui.stage.querySelector('.staff-box:not(.lead-sheet)') || h('div', { class: 'staff-box' });
+      if (o.sheet) {
+        ui.stage.replaceChildren(status, plan, hold, sheetEl || h('div'));
+        renderSheet();
+        if (!sheetEl.isConnected) ui.stage.append(sheetEl);
+        if (curSeg) sheetBar(curSeg.bar);
+      } else ui.stage.replaceChildren(status, plan, hold, chart);
     }
 
     const stop = () => { if (tr) tr.stop(); tr = null; playing = false; inst.muted = false; inst.clear('q'); };
@@ -219,6 +265,7 @@ export default {
       tr.start(ev);
     }
     function highlight() {
+      if (curSeg) sheetBar(curSeg.bar);
       const cells = ui.stage.querySelectorAll('.chart .cell');
       cells.forEach((c, i) => c.classList.toggle('now', !!curSeg && curSeg.idx === i));
     }
@@ -228,9 +275,9 @@ export default {
       inst.muted = r === 'c' && o.comp === 'rhythm';
       drawChart();
       highlight();
-      const box = ui.stage.querySelector('.staff-box');
+      const box = ui.stage.querySelector('.staff-box:not(.lead-sheet)');
       box.replaceChildren();
-      if (r === 'm' && o.staff) {
+      if (r === 'm' && !o.sheet) {
         // 這一段的旋律譜（以小節切開、休止符補滿）
         const sm = secs[k].melody, s0 = k * secBeats, seq = [];
         for (let bar = 0; bar < secBeats / 4; bar++) {
