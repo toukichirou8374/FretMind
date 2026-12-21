@@ -5,7 +5,7 @@ import * as audio from './audio.js';
 const FRAME = 2048;        // 原始取樣窗
 const MIN_F = 70, MAX_F = 1400;
 
-function yin(x, sr) {
+export function yin(x, sr) {
   // x 已降取樣；回傳 { f0, clarity }
   const W = Math.floor(x.length / 2);
   const tauMin = Math.floor(sr / MAX_F), tauMax = Math.min(W - 1, Math.ceil(sr / MIN_F));
