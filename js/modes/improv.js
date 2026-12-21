@@ -139,12 +139,12 @@ function makeMode(kind) {
         if (recMode) startRec();
         ui.result.replaceChildren(h('p', { class: 'muted' }, recMode ? '🔴 ' + L('錄音中…拿起樂器彈吧！', 'Recording… play your instrument!', '録音中…楽器を弾こう！') : L('演奏中…按下方的指板/鍵盤即興。', 'Playing… improvise on the instrument below.', '演奏中…下の指板／鍵盤でアドリブしよう。')));
       }
-      const off = inst.onPress((midi, { time }) => {
+      const off = inst.onPress((midi, { time, pos }) => {
         if (!playing || !tr) return;
         const t = tr.elapsed(time) - bk.startT;
         const beat = t / bk.spb;
         if (beat < -0.6) return;
-        notes.push({ beat, midi });
+        notes.push({ beat, midi, pos: pos && pos.s != null ? { s: pos.s, f: pos.f } : undefined }); // 記下實際按的位置
       });
       function finish(playedBeats) {
         const totalBeats = Math.max(4, Math.min(bk.totalBeats, playedBeats ?? bk.totalBeats));
@@ -194,14 +194,26 @@ function makeMode(kind) {
           h('div', { class: 'legend' }, ['chord', 'tension', 'blue', 'outside'].map((c) => h('span', null, h('i', { class: 'tl-n ' + c }), { chord: L('和弦音', 'Chord', 'コードトーン'), tension: L('延伸音', 'Tension', 'テンション'), blue: L('藍調音', 'Blue', 'ブルーノート'), outside: L('外音', 'Outside', 'アウト') }[c]))));
       }
       /** 在伴奏上播放一串音（回放、示範、改良版），指板同步亮出位置 */
+      /** 位置：有記錄就用你實際按的；改過的音挑離前後位置最近的一格；示範（沒有記錄）才整句推算 */
+      function placeNotes(list) {
+        if (inst.type !== 'guitar' || !list.some((n) => n.pos)) return shapeFor(inst, list.map((n) => n.midi));
+        return list.map((n, i) => {
+          if (n.pos) return n.pos;
+          let ref = null;
+          for (let d = 1; d < list.length && !ref; d++) ref = list[i - d]?.pos || list[i + d]?.pos || null;
+          const c = inst.positions(n.midi);
+          if (!c.length) return undefined;
+          return ref ? c.reduce((a, b) => (Math.abs(b.f - ref.f) + Math.abs(b.s - ref.s) * 0.7 < Math.abs(a.f - ref.f) + Math.abs(a.s - ref.s) * 0.7 ? b : a)) : c[0];
+        });
+      }
       function playOver(r, list, onDone) {
         stop();
         audio.unlock();
         const b2 = buildBacking(r.tl, { tempo: r.o.tempo, style: r.o.style, countIn: 1, choruses: r.o.choruses });
         const ev = b2.events.slice();
         const sorted = list.slice().sort((x, y) => x.beat - y.beat);
-        const shape = shapeFor(inst, sorted.map((n) => n.midi));
-        sorted.forEach((n, i) => ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, (n.dur ?? 0.5) * b2.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => inst.flash(n.midi, 'ok', shape[i]?.s != null ? shape[i] : undefined) }));
+        const shape = placeNotes(sorted);
+        sorted.forEach((n, i) => ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, (n.dur ?? 0.5) * b2.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => inst.flash(n.midi, n.changed ? 'chg' : 'ok', shape[i]?.s != null ? shape[i] : undefined) }));
         bk = b2;
         b2.segments.forEach((sg, i) => ev.push({ t: sg.t0, ui: () => { curSeg = i; drawChart(); } }));
         tr = new audio.Transport();
@@ -249,6 +261,7 @@ function makeMode(kind) {
           h('div', { class: 'actions' },
             btn('▶ ' + L('聽我的原版', 'Hear my original', '自分の元の演奏'), () => playOver(r, r.notes)),
             btn('✨ ' + L('聽改良版', 'Hear improved', '改良版を聴く'), () => playOver(r, imp.notes), 'primary')),
+          h('p', { class: 'muted' }, L('指板：綠色＝你原本彈的音（就是你按的位置），橘色＝改過的音（放在離你前後最近的位置）。', 'Board: green = your own notes at the positions you played; orange = changed notes, placed nearest to your hand.', '指板：緑＝あなたが弾いた音（押さえた位置そのまま）、オレンジ＝修正した音（前後に一番近い位置）。')),
           imp.changes.length ? h('ol', { class: 'moments' }, shown.map((c) => h('li', null, c.text))) : h('p', { class: 'good' }, L('幾乎不用改，很棒！', 'Hardly anything to change – nice!', 'ほとんど直すところなし！')),
           imp.changes.length > shown.length ? h('p', { class: 'muted' }, L(`另外還有 ${imp.changes.length - shown.length} 處小修改。`, `${imp.changes.length - shown.length} more small edits.`, `ほかに ${imp.changes.length - shown.length} か所の小さな修正。`)) : '',
           timeline({ ...after, totalBeats: r.totalBeats }, r.segs));

@@ -28,7 +28,7 @@ export function improveSolo(notes, segs, { sw = 0.5, totalBeats, lo = 40, hi = 8
     const straight = Math.max(0, fl + (g === 1 ? 1 : g === 0 ? 0 : 0.5));
     if (out.length && out[out.length - 1].sb === straight) continue; // 擠在同一格的音只留一個
     if (Math.abs(n.beat - bias - swingIt(straight)) > 0.12) timeFixes++;
-    out.push({ sb: straight, midi: n.midi, orig: n.midi });
+    out.push({ sb: straight, midi: n.midi, orig: n.midi, pos: n.pos });
   }
   if (timeFixes) changes.push({ beat: -1, kind: 'time', text: L(`把 ${timeFixes} 個沒對準拍子的音，對齊到搖擺八分音符上。`, `Aligned ${timeFixes} notes that were off the beat to the swing-eighth grid.`, `拍からずれていた ${timeFixes} 音を、スウィングの 8 分音符に揃えました。`) });
 
@@ -95,5 +95,5 @@ export function improveSolo(notes, segs, { sw = 0.5, totalBeats, lo = 40, hi = 8
     changes.push({ beat: p.sb, kind: 'approach', text: L(`${where(p.sb)}：換和弦前的反拍 ${nm(a, ps)} → ${nm(to, ps)}，用半音滑進 ${s.sym} 的 ${degLabel(mod(n.midi - s.root), s.q)}，這就是爵士味的來源。`, `${where(p.sb)}: the off-beat before the change ${nm(a, ps)} → ${nm(to, ps)}, sliding by a half step into ${s.sym}’s ${degLabel(mod(n.midi - s.root), s.q)}.`, `${where(p.sb)}：コードチェンジ前の裏拍 ${nm(a, ps)} → ${nm(to, ps)}。半音で ${s.sym} の ${degLabel(mod(n.midi - s.root), s.q)} へ滑り込むのがジャズらしさ。`) });
   }
   changes.sort((a, b) => a.beat - b.beat);
-  return { notes: out.map((n) => ({ beat: swingIt(n.sb), midi: n.midi })), changes };
+  return { notes: out.map((n) => ({ beat: swingIt(n.sb), midi: n.midi, changed: n.midi !== n.orig, pos: n.midi === n.orig ? n.pos : undefined })), changes };
 }
