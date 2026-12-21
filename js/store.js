@@ -3,7 +3,7 @@ const SKEY = 'fretmind.settings.v1';
 const DKEY = 'fretmind.stats.v1';
 
 const defaults = () => ({
-  lang: (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en',
+  lang: ((l) => (l.startsWith('zh') ? 'zh' : l.startsWith('ja') ? 'ja' : 'en'))((navigator.language || 'zh').toLowerCase()),
   instrument: 'guitar',
   naming: 'letter',
   fretFrom: 0,

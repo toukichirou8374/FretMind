@@ -17,10 +17,10 @@ import callresp from './modes/callresp.js';
 const MODES = [phrase, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, callresp];
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 const CATS = [
-  { id: 'ear', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },
-  { id: 'chord', zh: '🎹 和弦', en: '🎹 Chords' },
-  { id: 'board', zh: '🗺️ 指板・讀譜', en: '🗺️ Fretboard & reading' },
-  { id: 'improv', zh: '🎷 即興', en: '🎷 Improvisation' },
+  { id: 'ear', ja: '🎧 音感・耳コピ', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },
+  { id: 'chord', ja: '🎹 コード', zh: '🎹 和弦', en: '🎹 Chords' },
+  { id: 'board', ja: '🗺️ 指板・読譜', zh: '🗺️ 指板・讀譜', en: '🗺️ Fretboard & reading' },
+  { id: 'improv', ja: '🎷 アドリブ', zh: '🎷 即興', en: '🎷 Improvisation' },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +32,7 @@ function applySettings() {
   setLang(s.lang);
   setNaming(s.naming);
   audio.setVolume(s.volume);
-  $('btn-inst').textContent = s.instrument === 'guitar' ? L('🎸 吉他', '🎸 Guitar') : L('🎹 鋼琴', '🎹 Piano');
+  $('btn-inst').textContent = s.instrument === 'guitar' ? L('🎸 吉他', '🎸 Guitar', '🎸 ギター') : L('🎹 鋼琴', '🎹 Piano', '🎹 ピアノ');
 }
 applySettings();
 const inst = new InstrumentView($('inst'), settings);
@@ -66,28 +66,28 @@ function home() {
   const st = streak();
   const done = plan.filter(([id, n]) => todayModeCount(id) >= n).length;
   const planBox = h('section', { class: 'card daily' },
-    h('div', { class: 'daily-head' }, h('h2', null, L('今日練習', 'Today’s practice')), h('span', { class: 'streak' }, `🔥 ${st} ${L('天', st === 1 ? 'day' : 'days')}`)),
-    h('p', { class: 'muted' }, L('約 10–15 分鐘。通勤時完成這四項，下次拿起樂器會感覺不一樣。', 'About 10–15 minutes. Do these four on your commute.')),
+    h('div', { class: 'daily-head' }, h('h2', null, L('今日練習', 'Today’s practice', '今日の練習')), h('span', { class: 'streak' }, `🔥 ${st} ${L('天', st === 1 ? 'day' : 'days', '日')}`)),
+    h('p', { class: 'muted' }, L('約 10–15 分鐘。通勤時完成這四項，下次拿起樂器會感覺不一樣。', 'About 10–15 minutes. Do these four on your commute.', '約 10〜15 分。通勤中にこの 4 つを終えれば、次に楽器を持ったとき違いを感じるはず。')),
     h('div', { class: 'plan' }, plan.map(([id, n]) => {
       const m = byId[id], c = Math.min(n, todayModeCount(id));
       return h('a', { class: 'plan-item' + (c >= n ? ' done' : ''), href: '#/' + id },
         h('span', { class: 'pi-icon' }, c >= n ? '✅' : m.icon), h('span', { class: 'pi-name' }, m.title()),
         h('span', { class: 'pi-count' }, `${c}/${n}`), h('i', { class: 'pi-bar', style: { width: (c / n) * 100 + '%' } }));
     })),
-    done === plan.length ? h('p', { class: 'good' }, L('今天的練習完成了！👏', 'Today’s practice is complete! 👏')) : null);
-  const sections = CATS.map((c) => h('section', { class: 'cat' }, h('h3', null, L(c.zh, c.en)),
+    done === plan.length ? h('p', { class: 'good' }, L('今天的練習完成了！👏', 'Today’s practice is complete! 👏', '今日の練習は完了！👏')) : null);
+  const sections = CATS.map((c) => h('section', { class: 'cat' }, h('h3', null, L(c.zh, c.en, c.ja)),
     h('div', { class: 'grid' }, MODES.filter((m) => m.cat === c.id).map((m) => {
       const s = modeStats(m.id);
-      const info = s.sessions.length ? `${L('最佳', 'Best')} ${s.best}` : s.n ? `${Math.round((s.ok / s.n) * 100)}%` : L('新', 'New');
+      const info = s.sessions.length ? `${L('最佳', 'Best', 'ベスト')} ${s.best}` : s.n ? `${Math.round((s.ok / s.n) * 100)}%` : L('新', 'New', 'NEW');
       return h('a', { class: 'mode-card', href: '#/' + m.id }, h('div', { class: 'mc-icon' }, m.icon), h('div', { class: 'mc-body' }, h('b', null, m.title()), h('small', null, m.desc())), h('span', { class: 'mc-stat' }, info));
     }))));
   view.replaceChildren(planBox, ...sections,
-    h('div', { class: 'home-links' }, h('a', { href: '#/stats' }, '📈 ' + L('練習紀錄', 'Progress')), h('a', { href: '#/help' }, '❓ ' + L('使用說明', 'How to use'))));
+    h('div', { class: 'home-links' }, h('a', { href: '#/stats' }, '📈 ' + L('練習紀錄', 'Progress', '練習記録')), h('a', { href: '#/help' }, '❓ ' + L('使用說明', 'How to use', '使い方'))));
 }
 
 // ---------- 紀錄 ----------
 function stats() {
-  setTitle(L('練習紀錄', 'Progress'));
+  setTitle(L('練習紀錄', 'Progress', '練習記録'));
   dock.hidden = true;
   const days = activeDays(28);
   const max = Math.max(1, ...days.map((d) => d.v));
@@ -99,18 +99,18 @@ function stats() {
     return h('tr', null, h('td', null, `${m.icon} ${m.title()}`), h('td', null, s.n ? `${Math.round((s.ok / s.n) * 100)}% (${s.n})` : '—'), h('td', null, s.best || '—'), h('td', null, spark));
   });
   view.replaceChildren(
-    h('section', { class: 'card' }, h('h2', null, `🔥 ${streak()} ${L('天連續練習', '-day streak')}`), h('p', { class: 'muted' }, L('最近 28 天', 'Last 28 days')), cal),
-    h('section', { class: 'card' }, h('table', { class: 'stats' }, h('thead', null, h('tr', null, h('th', null, L('模式', 'Mode')), h('th', null, L('正確率(題數)', 'Accuracy (n)')), h('th', null, L('最佳', 'Best')), h('th', null, L('最近分數', 'Recent')))), h('tbody', null, rows))),
-    h('section', { class: 'card' }, h('h3', null, L('資料', 'Data')), h('p', { class: 'muted' }, L('紀錄只存在這台裝置的瀏覽器裡。可以匯出備份或搬到另一台裝置。', 'Data lives only in this browser. Export to back up or move devices.')),
+    h('section', { class: 'card' }, h('h2', null, `🔥 ${streak()} ${L('天連續練習', '-day streak', '日連続で練習中')}`), h('p', { class: 'muted' }, L('最近 28 天', 'Last 28 days', '直近 28 日')), cal),
+    h('section', { class: 'card' }, h('table', { class: 'stats' }, h('thead', null, h('tr', null, h('th', null, L('模式', 'Mode', 'モード')), h('th', null, L('正確率(題數)', 'Accuracy (n)', '正答率(問題数)')), h('th', null, L('最佳', 'Best', 'ベスト')), h('th', null, L('最近分數', 'Recent', '最近のスコア')))), h('tbody', null, rows))),
+    h('section', { class: 'card' }, h('h3', null, L('資料', 'Data', 'データ')), h('p', { class: 'muted' }, L('紀錄只存在這台裝置的瀏覽器裡。可以匯出備份或搬到另一台裝置。', 'Data lives only in this browser. Export to back up or move devices.', '記録はこの端末のブラウザにだけ保存されます。エクスポートしてバックアップや機種変更に使えます。')),
       h('div', { class: 'actions' },
-        btn(L('匯出', 'Export'), () => { const blob = new Blob([exportAll()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'fretmind-backup.json' }); a.click(); }),
-        btn(L('匯入', 'Import'), () => { const i = h('input', { type: 'file', accept: '.json' }); i.onchange = async () => { try { importAll(await i.files[0].text()); toast(L('已匯入', 'Imported')); stats(); } catch { toast(L('檔案格式錯誤', 'Invalid file')); } }; i.click(); }),
-        btn(L('清除紀錄', 'Reset'), () => { if (confirm(L('確定要清除所有練習紀錄？', 'Delete all progress?'))) { resetStats(); stats(); } }, 'danger'))));
+        btn(L('匯出', 'Export', 'エクスポート'), () => { const blob = new Blob([exportAll()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'fretmind-backup.json' }); a.click(); }),
+        btn(L('匯入', 'Import', 'インポート'), () => { const i = h('input', { type: 'file', accept: '.json' }); i.onchange = async () => { try { importAll(await i.files[0].text()); toast(L('已匯入', 'Imported', 'インポートしました')); stats(); } catch { toast(L('檔案格式錯誤', 'Invalid file', 'ファイル形式が正しくありません')); } }; i.click(); }),
+        btn(L('清除紀錄', 'Reset', '記録を消去'), () => { if (confirm(L('確定要清除所有練習紀錄？', 'Delete all progress?', 'すべての練習記録を消去しますか？'))) { resetStats(); stats(); } }, 'danger'))));
 }
 
 // ---------- 說明 ----------
 function help() {
-  setTitle(L('使用說明', 'How to use'));
+  setTitle(L('使用說明', 'How to use', '使い方'));
   dock.hidden = true;
   const zh = `
 <h3>這個 App 在練什麼？</h3>
@@ -147,7 +147,20 @@ function help() {
 <ol><li>Do “Today’s practice” on the home page (10–15 min).</li><li>Start improvising with “guide tones only”, then move to Free improv.</li><li>Narrow the fret range in Settings (e.g. frets 5–9) to focus on one position.</li></ol>
 <h3>Tips</h3>
 <ul><li>On iPhone, turn off silent mode to hear sound. Headphones recommended.</li><li>Landscape gives a wider fretboard.</li><li>“Add to Home Screen” to use it like an app, offline.</li><li>On a computer in piano mode, play with A W S E D F T G Y H U J K (Z/X = octave).</li></ul>`;
-  view.replaceChildren(h('section', { class: 'card prose', html: getLang() === 'en' ? en : zh }));
+  const ja = `
+<h3>このアプリで何を鍛える？</h3>
+<p>目標は「楽器に触らなくても上達する」こと：<b>耳 → 音名 → 指板の位置</b>という流れを自動化します。次にギターを持ったとき、聴こえた音がすぐに見つかるようになります。</p>
+<ul>
+<li><b>音感・耳コピ</b>：音程、度数、フレーズ模倣 —— 聴いた瞬間に何の音で、どこにあるかがわかる。</li>
+<li><b>コード</b>：コード構成、リアルタイム判定、コード耳コピ —— ジャズの定番進行の響きに慣れる。</li>
+<li><b>指板・読譜</b>：音名の反応速度と五線譜の初見。</li>
+<li><b>アドリブ</b>：アシスト（弾ける位置を表示）、フリー（ヒントなし）、コール＆レスポンス。どれも終了後に採点とアドバイスがあります。</li>
+</ul>
+<h3>おすすめの練習法</h3>
+<ol><li>毎日ホームの「今日の練習」（10〜15 分）をこなす。</li><li>アドリブはまず「アシスト＋3/7 度ガイドトーンのみ」から。慣れたら「フリー・アドリブ」へ。</li><li>「⚙ 設定」で指板の範囲を狭め（例：5〜9 フレット）、1 つのポジションに集中する。</li></ol>
+<h3>ヒント</h3>
+<ul><li>iPhone ではマナーモード（側面のスイッチ）をオフにしないと音が出ません。イヤホン推奨。</li><li>スマホを横向きにすると指板が広くなります。</li><li>「ホーム画面に追加」するとアプリのように使え、オフラインでも練習できます。</li><li>パソコンでピアノに切り替えると、キーボードの A W S E D F T G Y H U J K で弾けます（Z/X でオクターブ切替）。</li></ul>`;
+  view.replaceChildren(h('section', { class: 'card prose', html: L(zh, en, ja) }));
 }
 
 // ---------- 設定 ----------
@@ -157,20 +170,20 @@ function openSettings() {
   const nums = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => ({ v: String(a + i), label: String(a + i) }));
   const pianoRanges = [{ v: '48-72', label: 'C3–C5' }, { v: '48-84', label: 'C3–C6' }, { v: '36-84', label: 'C2–C6' }, { v: '55-79', label: 'G3–G5' }];
   const body = h('div', { class: 'settings' },
-    h('h2', null, L('設定', 'Settings')),
-    field(L('語言 Language', 'Language 語言'), chips([{ v: 'zh', label: '中文' }, { v: 'en', label: 'English' }], s.lang, (v) => updateSettings({ lang: v }))),
-    field(L('樂器', 'Instrument'), chips([{ v: 'guitar', label: L('🎸 吉他', '🎸 Guitar') }, { v: 'piano', label: L('🎹 鋼琴', '🎹 Piano') }], s.instrument, (v) => updateSettings({ instrument: v }))),
-    field(L('音名', 'Note names'), chips([{ v: 'letter', label: 'C D E' }, { v: 'solfege', label: 'Do Re Mi' }], s.naming, (v) => updateSettings({ naming: v }))),
-    field(L('吉他指板範圍（格）', 'Guitar fret range'), h('div', { class: 'row' },
+    h('h2', null, L('設定', 'Settings', '設定')),
+    field(L('語言 Language', 'Language 語言', '言語 Language'), chips([{ v: 'zh', label: '中文' }, { v: 'en', label: 'English' }, { v: 'ja', label: '日本語' }], s.lang, (v) => updateSettings({ lang: v }))),
+    field(L('樂器', 'Instrument', '楽器'), chips([{ v: 'guitar', label: L('🎸 吉他', '🎸 Guitar', '🎸 ギター') }, { v: 'piano', label: L('🎹 鋼琴', '🎹 Piano', '🎹 ピアノ') }], s.instrument, (v) => updateSettings({ instrument: v }))),
+    field(L('音名', 'Note names', '音名'), chips([{ v: 'letter', label: 'C D E' }, { v: 'solfege', label: 'Do Re Mi' }], s.naming, (v) => updateSettings({ naming: v }))),
+    field(L('吉他指板範圍（格）', 'Guitar fret range', 'ギター指板の範囲（フレット）'), h('div', { class: 'row' },
       select(nums(0, 12), s.fretFrom, (v) => { const f = +v; updateSettings({ fretFrom: f, fretTo: Math.max(settings().fretTo, f + 4) }); }), ' – ',
       select(nums(4, 17), s.fretTo, (v) => { const t = +v; updateSettings({ fretTo: t, fretFrom: Math.min(settings().fretFrom, t - 4) }); }))),
-    field(L('鋼琴音域', 'Piano range'), select(pianoRanges, `${s.pianoLo}-${s.pianoHi}`, (v) => { const [a, b] = v.split('-').map(Number); updateSettings({ pianoLo: a, pianoHi: b }); })),
-    field(L('練習用的調', 'Practice key'), select([{ v: 'random', label: L('隨機', 'Random') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))], s.key, (v) => updateSettings({ key: v }))),
-    field(L('音量', 'Volume'), h('input', { type: 'range', min: 0, max: 1.2, step: 0.05, value: s.volume, oninput: (e) => updateSettings({ volume: +e.target.value }) })),
-    toggle(L('左手指板', 'Left-handed fretboard'), s.leftHanded, (v) => updateSettings({ leftHanded: v })),
-    toggle(L('按下時發出聲音', 'Sound on tap'), s.tapSound, (v) => updateSettings({ tapSound: v })),
-    toggle(L('在指板上顯示所有音名（初學輔助）', 'Show all note names (beginner aid)'), s.allNames, (v) => updateSettings({ allNames: v })),
-    h('div', { class: 'actions' }, btn(L('關閉', 'Close'), () => dlg.close(), 'primary')),
+    field(L('鋼琴音域', 'Piano range', 'ピアノの音域'), select(pianoRanges, `${s.pianoLo}-${s.pianoHi}`, (v) => { const [a, b] = v.split('-').map(Number); updateSettings({ pianoLo: a, pianoHi: b }); })),
+    field(L('練習用的調', 'Practice key', '練習するキー'), select([{ v: 'random', label: L('隨機', 'Random', 'ランダム') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))], s.key, (v) => updateSettings({ key: v }))),
+    field(L('音量', 'Volume', '音量'), h('input', { type: 'range', min: 0, max: 1.2, step: 0.05, value: s.volume, oninput: (e) => updateSettings({ volume: +e.target.value }) })),
+    toggle(L('左手指板', 'Left-handed fretboard', '左利き用指板'), s.leftHanded, (v) => updateSettings({ leftHanded: v })),
+    toggle(L('按下時發出聲音', 'Sound on tap', 'タップ時に音を鳴らす'), s.tapSound, (v) => updateSettings({ tapSound: v })),
+    toggle(L('在指板上顯示所有音名（初學輔助）', 'Show all note names (beginner aid)', '指板に全音名を表示（初心者向け）'), s.allNames, (v) => updateSettings({ allNames: v })),
+    h('div', { class: 'actions' }, btn(L('關閉', 'Close', '閉じる'), () => dlg.close(), 'primary')),
   );
   dlg.replaceChildren(body);
   if (!dlg.open) dlg.showModal();
@@ -180,7 +193,7 @@ onSettings((s, patch) => {
 });
 
 // ---------- 路由 ----------
-function setTitle(t) { $('title').textContent = t; document.title = t === 'FretMind' ? 'FretMind — ' + L('爵士音感 × 指板訓練', 'Jazz ear & fretboard trainer') : `${t} · FretMind`; }
+function setTitle(t) { $('title').textContent = t; document.title = t === 'FretMind' ? 'FretMind — ' + L('爵士音感 × 指板訓練', 'Jazz ear & fretboard trainer', 'ジャズ音感 × 指板トレーニング') : `${t} · FretMind`; }
 function route() {
   if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
   inst.clear();

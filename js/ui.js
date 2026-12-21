@@ -1,9 +1,9 @@
 // DOM 小工具與多語系
 let lang = 'zh';
-export const setLang = (l) => { lang = l; document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en'; };
+export const setLang = (l) => { lang = l; document.documentElement.lang = l === 'zh' ? 'zh-Hant' : l; };
 export const getLang = () => lang;
-/** L('中文', 'English') */
-export const L = (zh, en) => (lang === 'en' ? en : zh);
+/** L('中文', 'English', '日本語') */
+export const L = (zh, en, ja) => (lang === 'en' ? en : lang === 'ja' ? (ja ?? en) : zh);
 
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -72,7 +72,7 @@ export const btn = (label, onclick, cls = '') => h('button', { class: 'btn ' + c
 
 /** 模式畫面骨架：可收合的設定、題目區、按鈕列 */
 export function shell(root, { intro, options = [] } = {}) {
-  const opts = h('details', { class: 'opts' }, h('summary', null, L('⚙ 練習設定', '⚙ Practice options')), h('div', { class: 'opts-body' }, options));
+  const opts = h('details', { class: 'opts' }, h('summary', null, L('⚙ 練習設定', '⚙ Practice options', '⚙ 練習オプション')), h('div', { class: 'opts-body' }, options));
   const info = h('div', { class: 'info' });
   const stage = h('div', { class: 'stage' });
   const actions = h('div', { class: 'actions' });
@@ -89,7 +89,7 @@ export function scoreBar() {
     el.innerHTML = '';
     el.append(
       h('span', null, `✔ ${st.ok}/${st.n}`),
-      h('span', null, `${L('正確率', 'Acc')} ${st.n ? Math.round((st.ok / st.n) * 100) : 0}%`),
+      h('span', null, `${L('正確率', 'Acc', '正答率')} ${st.n ? Math.round((st.ok / st.n) * 100) : 0}%`),
       h('span', null, `🔥 ${st.streak}`),
     );
   };

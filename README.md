@@ -7,7 +7,7 @@
 - 可「加入主畫面」當 App 使用，**離線也能練**（PWA）
 - 所有聲音（吉他、鋼琴、電鋼琴、貝斯、鼓）都由瀏覽器即時合成，不需要下載音檔
 - 練習紀錄只存在你的瀏覽器（localStorage），可匯出備份
-- 中文 / English 介面
+- 中文 / English / 日本語 介面（依手機語言自動切換）
 
 > English summary: FretMind is a free, offline-capable web app for jazz ear training, fretboard knowledge, chord recognition and improvisation practice – on a virtual guitar fretboard or piano keyboard. No install, no account, no server.
 

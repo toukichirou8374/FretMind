@@ -47,8 +47,8 @@ export function playPhrase(q, { tempo = 90, voice = 'piano', comp = true, swing 
 export const levelChips = (value, onChange, max = 5) =>
   chips(Array.from({ length: max }, (_, i) => ({ v: i + 1, label: `Lv${i + 1}` })), value, onChange);
 
-export const keyOptions = () => [{ v: 'random', label: L('隨機', 'Random') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))];
-export const progOptions = () => PROGRESSIONS.map((p) => ({ v: p.id, label: L(p.zh, p.en) }));
+export const keyOptions = () => [{ v: 'random', label: L('隨機', 'Random', 'ランダム') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))];
+export const progOptions = () => PROGRESSIONS.map((p) => ({ v: p.id, label: L(p.zh, p.en, p.ja) }));
 
 /** 和弦答案按鈕（羅馬數字 + 和弦名） */
 export function chordLabel(rel, q, key, mode = 'both') {
@@ -61,7 +61,7 @@ export function chordButtons(level, key, mode, onPick) {
   return h('div', { class: 'answer-grid chords' }, POOLS[level].map(([rel, q]) =>
     h('button', { class: 'ans', 'data-k': rel + q, onclick: (e) => onPick(rel, q, e.currentTarget) }, chordLabel(rel, q, key, mode))));
 }
-export const labelChips = (value, onChange) => chips([{ v: 'both', label: L('級數+和弦名', 'Both') }, { v: 'roman', label: L('只有級數', 'Roman only') }, { v: 'name', label: L('只有和弦名', 'Names only') }], value, onChange);
+export const labelChips = (value, onChange) => chips([{ v: 'both', label: L('級數+和弦名', 'Both', '度数＋コード名') }, { v: 'roman', label: L('只有級數', 'Roman only', '度数のみ') }, { v: 'name', label: L('只有和弦名', 'Names only', 'コード名のみ') }], value, onChange);
 
 /** 進度點 */
 export function dots(n, done) {

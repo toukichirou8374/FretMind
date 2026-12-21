@@ -157,36 +157,36 @@ export const DEGREES = [
 ];
 
 export const INTERVALS = [
-  { s: 0, zh: '同度', en: 'Unison', short: 'P1' },
-  { s: 1, zh: '小二度', en: 'minor 2nd', short: 'm2' },
-  { s: 2, zh: '大二度', en: 'Major 2nd', short: 'M2' },
-  { s: 3, zh: '小三度', en: 'minor 3rd', short: 'm3' },
-  { s: 4, zh: '大三度', en: 'Major 3rd', short: 'M3' },
-  { s: 5, zh: '完全四度', en: 'Perfect 4th', short: 'P4' },
-  { s: 6, zh: '三全音', en: 'Tritone', short: 'TT' },
-  { s: 7, zh: '完全五度', en: 'Perfect 5th', short: 'P5' },
-  { s: 8, zh: '小六度', en: 'minor 6th', short: 'm6' },
-  { s: 9, zh: '大六度', en: 'Major 6th', short: 'M6' },
-  { s: 10, zh: '小七度', en: 'minor 7th', short: 'm7' },
-  { s: 11, zh: '大七度', en: 'Major 7th', short: 'M7' },
-  { s: 12, zh: '八度', en: 'Octave', short: 'P8' },
+  { s: 0, ja: '同度', zh: '同度', en: 'Unison', short: 'P1' },
+  { s: 1, ja: '短2度', zh: '小二度', en: 'minor 2nd', short: 'm2' },
+  { s: 2, ja: '長2度', zh: '大二度', en: 'Major 2nd', short: 'M2' },
+  { s: 3, ja: '短3度', zh: '小三度', en: 'minor 3rd', short: 'm3' },
+  { s: 4, ja: '長3度', zh: '大三度', en: 'Major 3rd', short: 'M3' },
+  { s: 5, ja: '完全4度', zh: '完全四度', en: 'Perfect 4th', short: 'P4' },
+  { s: 6, ja: '三全音', zh: '三全音', en: 'Tritone', short: 'TT' },
+  { s: 7, ja: '完全5度', zh: '完全五度', en: 'Perfect 5th', short: 'P5' },
+  { s: 8, ja: '短6度', zh: '小六度', en: 'minor 6th', short: 'm6' },
+  { s: 9, ja: '長6度', zh: '大六度', en: 'Major 6th', short: 'M6' },
+  { s: 10, ja: '短7度', zh: '小七度', en: 'minor 7th', short: 'm7' },
+  { s: 11, ja: '長7度', zh: '大七度', en: 'Major 7th', short: 'M7' },
+  { s: 12, ja: 'オクターブ', zh: '八度', en: 'Octave', short: 'P8' },
 ];
 
 // ---------- 和弦進行（相對調性主音的半音數） ----------
 // bar = [[rel, quality, beats?], ...]；省略 beats 則平分 4 拍
 const b = (...chords) => chords;
 export const PROGRESSIONS = [
-  { id: '251', zh: 'ii–V–I（大調）', en: 'ii–V–I (major)', bars: [b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7'])] },
-  { id: '251fast', zh: '快速 ii–V–I（各兩拍）', en: 'Fast ii–V–I', bars: [b([2, 'm7'], [7, '7']), b([0, 'maj7']), b([2, 'm7'], [7, '7']), b([0, '6'])] },
-  { id: '251minor', minor: true, zh: 'ii–V–i（小調）', en: 'ii–V–i (minor)', bars: [b([2, 'm7b5']), b([7, '7b9']), b([0, 'm6']), b([0, 'm6'])] },
-  { id: '1625', zh: 'I–VI–ii–V 迴轉', en: 'I–VI–ii–V turnaround', bars: [b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
-  { id: '3625', zh: 'iii–VI–ii–V–I', en: 'iii–VI–ii–V–I', bars: [b([4, 'm7']), b([9, '7']), b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'])] },
-  { id: 'blues', blues: true, zh: '爵士藍調 12 小節', en: 'Jazz blues (12 bars)', bars: [b([0, '7']), b([5, '7']), b([0, '7']), b([7, 'm7'], [0, '7']), b([5, '7']), b([6, 'dim7']), b([0, '7']), b([9, '7b9']), b([2, 'm7']), b([7, '7']), b([0, '7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
-  { id: 'mblues', blues: true, minor: true, zh: '小調藍調 12 小節', en: 'Minor blues (12 bars)', bars: [b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([5, 'm7']), b([5, 'm7']), b([0, 'm7']), b([0, 'm7']), b([8, '7']), b([7, '7alt']), b([0, 'm7']), b([7, '7alt'])] },
-  { id: 'rhythmA', zh: 'Rhythm changes（A 段）', en: 'Rhythm changes (A)', bars: [b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [0, '7']), b([5, 'maj7'], [5, 'm6']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
-  { id: 'cycle', zh: 'ii–V–I 全音下行換調', en: 'ii–V–I down in whole steps', bars: [b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7']), b([0, 'm7']), b([5, '7']), b([10, 'maj7']), b([10, 'maj7']), b([10, 'm7']), b([3, '7']), b([8, 'maj7']), b([8, 'maj7'])] },
-  { id: 'dorian', zh: 'Dorian 調式 vamp', en: 'Dorian modal vamp', bars: [b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7'])] },
-  { id: 'maj7', zh: '單一 maj7 vamp（新手）', en: 'Single maj7 vamp (beginner)', bars: [b([0, 'maj7']), b([0, 'maj7']), b([0, 'maj7']), b([0, 'maj7'])] },
+  { id: '251', ja: 'ii–V–I（メジャー）', zh: 'ii–V–I（大調）', en: 'ii–V–I (major)', bars: [b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7'])] },
+  { id: '251fast', ja: '速い ii–V–I（各 2 拍）', zh: '快速 ii–V–I（各兩拍）', en: 'Fast ii–V–I', bars: [b([2, 'm7'], [7, '7']), b([0, 'maj7']), b([2, 'm7'], [7, '7']), b([0, '6'])] },
+  { id: '251minor', ja: 'ii–V–i（マイナー）', minor: true, zh: 'ii–V–i（小調）', en: 'ii–V–i (minor)', bars: [b([2, 'm7b5']), b([7, '7b9']), b([0, 'm6']), b([0, 'm6'])] },
+  { id: '1625', ja: 'I–VI–ii–V ターンアラウンド', zh: 'I–VI–ii–V 迴轉', en: 'I–VI–ii–V turnaround', bars: [b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
+  { id: '3625', ja: 'iii–VI–ii–V–I', zh: 'iii–VI–ii–V–I', en: 'iii–VI–ii–V–I', bars: [b([4, 'm7']), b([9, '7']), b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'])] },
+  { id: 'blues', ja: 'ジャズ・ブルース 12 小節', blues: true, zh: '爵士藍調 12 小節', en: 'Jazz blues (12 bars)', bars: [b([0, '7']), b([5, '7']), b([0, '7']), b([7, 'm7'], [0, '7']), b([5, '7']), b([6, 'dim7']), b([0, '7']), b([9, '7b9']), b([2, 'm7']), b([7, '7']), b([0, '7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
+  { id: 'mblues', ja: 'マイナー・ブルース 12 小節', blues: true, minor: true, zh: '小調藍調 12 小節', en: 'Minor blues (12 bars)', bars: [b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([5, 'm7']), b([5, 'm7']), b([0, 'm7']), b([0, 'm7']), b([8, '7']), b([7, '7alt']), b([0, 'm7']), b([7, '7alt'])] },
+  { id: 'rhythmA', ja: 'リズム・チェンジ（A セクション）', zh: 'Rhythm changes（A 段）', en: 'Rhythm changes (A)', bars: [b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7']), b([0, 'maj7'], [0, '7']), b([5, 'maj7'], [5, 'm6']), b([0, 'maj7'], [9, '7']), b([2, 'm7'], [7, '7'])] },
+  { id: 'cycle', ja: 'ii–V–I 全音ずつ下がる転調', zh: 'ii–V–I 全音下行換調', en: 'ii–V–I down in whole steps', bars: [b([2, 'm7']), b([7, '7']), b([0, 'maj7']), b([0, 'maj7']), b([0, 'm7']), b([5, '7']), b([10, 'maj7']), b([10, 'maj7']), b([10, 'm7']), b([3, '7']), b([8, 'maj7']), b([8, 'maj7'])] },
+  { id: 'dorian', ja: 'ドリアン・モーダル vamp', zh: 'Dorian 調式 vamp', en: 'Dorian modal vamp', bars: [b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7']), b([0, 'm7'])] },
+  { id: 'maj7', ja: 'maj7 一発 vamp（初心者）', zh: '單一 maj7 vamp（新手）', en: 'Single maj7 vamp (beginner)', bars: [b([0, 'maj7']), b([0, 'maj7']), b([0, 'maj7']), b([0, 'maj7'])] },
 ];
 
 /** 把進行展開成時間軸 */

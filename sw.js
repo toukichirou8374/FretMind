@@ -1,5 +1,5 @@
 // 離線快取：先回應快取，再背景更新
-const CACHE = 'fretmind-v1';
+const CACHE = 'fretmind-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
   'js/app.js', 'js/audio.js', 'js/backing.js', 'js/instrument.js', 'js/notation.js', 'js/phrases.js', 'js/scoring.js', 'js/store.js', 'js/theory.js', 'js/ui.js',

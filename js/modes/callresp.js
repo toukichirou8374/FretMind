@@ -22,25 +22,25 @@ function lcs(a, b, eq) {
 
 export default {
   id: 'callresp', icon: '💬', cat: 'improv',
-  title: () => L('Call & Response 對答', 'Call & Response'),
-  desc: () => L('樂團不停：電腦彈 2 小節，你在接下來 2 小節模仿', 'Band keeps going: computer plays 2 bars, you answer in the next 2'),
+  title: () => L('Call & Response 對答', 'Call & Response', 'コール＆レスポンス'),
+  desc: () => L('樂團不停：電腦彈 2 小節，你在接下來 2 小節模仿', 'Band keeps going: computer plays 2 bars, you answer in the next 2', 'バンドは止まらない：コンピューターが 2 小節弾き、次の 2 小節であなたが真似する'),
   mount(root, { inst }) {
     const o = modeOpts('callresp', { level: 2, tempo: 90, rounds: 6, exact: false, staff: true });
     const ui = shell(root, {
-      intro: L('像在 jam session 跟樂手對話：聽 2 小節，下一個 2 小節「在拍子上」彈回來。音高和節奏都會評分。', 'Like trading in a jam: listen for 2 bars, then play it back in time during the next 2. Pitch and rhythm are scored.'),
+      intro: L('像在 jam session 跟樂手對話：聽 2 小節，下一個 2 小節「在拍子上」彈回來。音高和節奏都會評分。', 'Like trading in a jam: listen for 2 bars, then play it back in time during the next 2. Pitch and rhythm are scored.', 'ジャムセッションの掛け合いのように：2 小節聴いて、次の 2 小節で「拍に合わせて」弾き返します。音程とリズムの両方を採点します。'),
       options: [
-        field(L('難度', 'Level'), levelChips(o.level, (v) => { o.level = v; })),
+        field(L('難度', 'Level', 'レベル'), levelChips(o.level, (v) => { o.level = v; })),
         tempoField(o, 50, 180),
-        field(L('回合數', 'Rounds'), chips([4, 6, 8, 12].map((v) => ({ v, label: String(v) })), o.rounds, (v) => { o.rounds = v; })),
-        toggle(L('要求正確八度', 'Exact octave'), o.exact, (v) => { o.exact = v; }),
-        toggle(L('每回合後顯示譜', 'Show notation after each round'), o.staff, (v) => { o.staff = v; }),
+        field(L('回合數', 'Rounds', 'ラウンド数'), chips([4, 6, 8, 12].map((v) => ({ v, label: String(v) })), o.rounds, (v) => { o.rounds = v; })),
+        toggle(L('要求正確八度', 'Exact octave', 'オクターブも正確に'), o.exact, (v) => { o.exact = v; }),
+        toggle(L('每回合後顯示譜', 'Show notation after each round', '各ラウンド後に譜面を表示'), o.staff, (v) => { o.staff = v; }),
       ],
     });
     let tr, bk, rounds = [], resp = [], playing = false, key;
     const stop = () => { if (tr) tr.stop(); tr = null; playing = false; };
     const status = (txt, cls = '') => { ui.stage.querySelector('.cr-status')?.replaceWith(h('div', { class: 'cr-status ' + cls }, txt)); };
     function idle() {
-      ui.info.replaceChildren(h('div', { class: 'ctx' }, L('按「開始」，樂團會一直演奏直到所有回合結束。', 'Press Start – the band plays until all rounds are done.')));
+      ui.info.replaceChildren(h('div', { class: 'ctx' }, L('按「開始」，樂團會一直演奏直到所有回合結束。', 'Press Start – the band plays until all rounds are done.', '「スタート」を押すと、全ラウンドが終わるまでバンドが演奏し続けます。')));
       ui.stage.replaceChildren(h('div', { class: 'cr-status' }, '💬'), h('div', { class: 'cr-rounds' }), h('div', { class: 'staff-box' }));
     }
     function drawRounds() {
@@ -66,16 +66,16 @@ export default {
       rounds.forEach((r, i) => {
         const base = bk.startT + i * 16 * spb;
         r.p.notes.forEach((n) => { if (n.midi != null) ev.push({ t: base + swingPos(n.beat, sw) * spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 1, voice: inst.voice, dest: bus }) }); });
-        ev.push({ t: base, ui: () => { status(L(`🎧 第 ${i + 1} 回合：聽`, `🎧 Round ${i + 1}: listen`), 'listen'); } });
-        ev.push({ t: base + 8 * spb, ui: () => status(L('🎸 換你！', '🎸 Your turn!'), 'you') });
+        ev.push({ t: base, ui: () => { status(L(`🎧 第 ${i + 1} 回合：聽`, `🎧 Round ${i + 1}: listen`, `🎧 ラウンド ${i + 1}：聴く`), 'listen'); } });
+        ev.push({ t: base + 8 * spb, ui: () => status(L('🎸 換你！', '🎸 Your turn!', '🎸 あなたの番！'), 'you') });
         ev.push({ t: base + 16 * spb + 0.25 * spb, ui: () => judge(i) });
       });
       resp = [];
       tr = new audio.Transport();
       tr.onEnd = end;
       playing = true;
-      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key')} ${keyName(key)}`), ` · ${rounds[0].p.chords.map((c) => c.sym).join(' → ')}`));
-      ui.stage.replaceChildren(h('div', { class: 'cr-status' }, L('預備…', 'Count-in…')), h('div', { class: 'cr-rounds' }), h('div', { class: 'staff-box' }));
+      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key', 'キー')} ${keyName(key)}`), ` · ${rounds[0].p.chords.map((c) => c.sym).join(' → ')}`));
+      ui.stage.replaceChildren(h('div', { class: 'cr-status' }, L('預備…', 'Count-in…', 'カウント…')), h('div', { class: 'cr-rounds' }), h('div', { class: 'staff-box' }));
       ui.result.replaceChildren();
       drawRounds();
       tr.start(ev);
@@ -114,10 +114,10 @@ export default {
       const p = done.reduce((s, r) => s + r.pitch, 0) / Math.max(1, done.length), rh = done.reduce((s, r) => s + r.rhythm, 0) / Math.max(1, done.length);
       recordSession('callresp', avg, { level: o.level, tempo: o.tempo });
       ui.result.replaceChildren(big(String(avg), 'score-big'),
-        h('p', null, L(`音高 ${Math.round(p * 100)}%・節奏 ${Math.round(rh * 100)}%`, `Pitch ${Math.round(p * 100)}% · Rhythm ${Math.round(rh * 100)}%`)),
-        h('p', { class: 'muted' }, avg >= 85 ? L('太強了！升級難度或加快速度。', 'Excellent! Raise the level or tempo.') : p < 0.6 ? L('音高還不穩：先用「樂句模仿」慢慢練同等級的句子。', 'Pitch is shaky: practise the same level in Phrase imitation first.') : L('音對了，節奏再貼近一點：試著跟著 ride 鈸的「叮、叮-嗒」唱出來再彈。', 'Notes are right – tighten the rhythm. Sing along with the ride cymbal first.')));
+        h('p', null, L(`音高 ${Math.round(p * 100)}%・節奏 ${Math.round(rh * 100)}%`, `Pitch ${Math.round(p * 100)}% · Rhythm ${Math.round(rh * 100)}%`, `音程 ${Math.round(p * 100)}%・リズム ${Math.round(rh * 100)}%`)),
+        h('p', { class: 'muted' }, avg >= 85 ? L('太強了！升級難度或加快速度。', 'Excellent! Raise the level or tempo.', 'すばらしい！レベルかテンポを上げましょう。') : p < 0.6 ? L('音高還不穩：先用「樂句模仿」慢慢練同等級的句子。', 'Pitch is shaky: practise the same level in Phrase imitation first.', '音程がまだ不安定：まず「フレーズ模倣」で同じレベルをゆっくり練習しましょう。') : L('音對了，節奏再貼近一點：試著跟著 ride 鈸的「叮、叮-嗒」唱出來再彈。', 'Notes are right – tighten the rhythm. Sing along with the ride cymbal first.', '音は合っています。リズムをもう少しタイトに：ライドシンバルの「チン、チキ」に合わせて歌ってから弾いてみましょう。')));
     }
-    ui.actions.append(btn('▶ ' + L('開始', 'Start'), start, 'primary'), btn('■ ' + L('停止', 'Stop'), () => { stop(); end(); }));
+    ui.actions.append(btn('▶ ' + L('開始', 'Start', 'スタート'), start, 'primary'), btn('■ ' + L('停止', 'Stop', 'ストップ'), () => { stop(); end(); }));
     idle();
     return () => { stop(); off(); inst.clear(); };
   },

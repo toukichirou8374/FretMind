@@ -10,30 +10,30 @@ import { pickKey, keyOptions, progOptions, big } from './common.js';
 export function tempoField(o, min = 50, max = 240) {
   const lab = h('b', null, String(o.tempo));
   const input = h('input', { type: 'range', min, max, step: 5, value: o.tempo, oninput: (e) => { o.tempo = +e.target.value; lab.textContent = String(o.tempo); } });
-  return field(h('span', null, L('速度 ', 'Tempo '), lab, ' BPM'), input);
+  return field(h('span', null, L('速度 ', 'Tempo ', 'テンポ '), lab, ' BPM'), input);
 }
 
 function makeMode(assisted) {
   const id = assisted ? 'assist' : 'free';
   return {
     id, icon: assisted ? '🧭' : '🎷', cat: 'improv',
-    title: () => (assisted ? L('輔助即興', 'Assisted improv') : L('自由即興', 'Free improv')),
-    desc: () => (assisted ? L('伴奏播放時，指板即時顯示可彈的音，結束後評分', 'Backing track + live note map, scored at the end') : L('沒有提示，只有伴奏和你的耳朵，結束後評分', 'No hints – just the band and your ears. Scored.')),
+    title: () => (assisted ? L('輔助即興', 'Assisted improv', 'アシスト・アドリブ') : L('自由即興', 'Free improv', 'フリー・アドリブ')),
+    desc: () => (assisted ? L('伴奏播放時，指板即時顯示可彈的音，結束後評分', 'Backing track + live note map, scored at the end', '伴奏に合わせて弾ける音を指板にリアルタイム表示、最後に採点') : L('沒有提示，只有伴奏和你的耳朵，結束後評分', 'No hints – just the band and your ears. Scored.', 'ヒントなし。伴奏と自分の耳だけで弾き、最後に採点')),
     mount(root, { inst, go }) {
       const o = modeOpts(id, { prog: assisted ? 'maj7' : '251', key: 'random', tempo: assisted ? 90 : 110, style: 'swing', choruses: 2, hint: 'scale', label: settings().hintLabel || 'degree', preview: true, chart: true });
       const ui = shell(root, {
         intro: assisted
-          ? L('按「開始」後有一小節預備拍。指板上：紅＝根音、橘＝3/7 導音、黃＝其他和弦音、灰＝音階音。跟著和弦變化即興吧！', 'Press Start (one bar count-in). Red = root, orange = 3rd/7th, yellow = other chord tones, grey = scale tones. Improvise over the changes!')
-          : L('沒有任何位置提示。靠耳朵與記憶即興，結束後會分析你的和聲、節奏與樂句。', 'No position hints. Improvise by ear; afterwards you get an analysis of harmony, rhythm and phrasing.'),
+          ? L('按「開始」後有一小節預備拍。指板上：紅＝根音、橘＝3/7 導音、黃＝其他和弦音、灰＝音階音。跟著和弦變化即興吧！', 'Press Start (one bar count-in). Red = root, orange = 3rd/7th, yellow = other chord tones, grey = scale tones. Improvise over the changes!', '「スタート」で 1 小節のカウントが入ります。指板：赤＝ルート、オレンジ＝3/7 度のガイドトーン、黄＝その他のコードトーン、灰＝スケール音。コードの流れに乗ってアドリブしよう！')
+          : L('沒有任何位置提示。靠耳朵與記憶即興，結束後會分析你的和聲、節奏與樂句。', 'No position hints. Improvise by ear; afterwards you get an analysis of harmony, rhythm and phrasing.', '位置のヒントはありません。耳と記憶でアドリブし、終了後にハーモニー・リズム・フレーズを分析します。'),
         options: [
-          field(L('和弦進行', 'Progression'), select(progOptions(), o.prog, (v) => { o.prog = v; build(); })),
-          field(L('調', 'Key'), select(keyOptions(), o.key, (v) => { o.key = v; build(); })),
+          field(L('和弦進行', 'Progression', 'コード進行'), select(progOptions(), o.prog, (v) => { o.prog = v; build(); })),
+          field(L('調', 'Key', 'キー'), select(keyOptions(), o.key, (v) => { o.key = v; build(); })),
           tempoField(o),
-          field(L('風格', 'Style'), chips([{ v: 'swing', label: 'Swing' }, { v: 'bossa', label: 'Bossa' }], o.style, (v) => { o.style = v; })),
-          field(L('次數 (chorus)', 'Choruses'), chips([1, 2, 3, 4].map((v) => ({ v, label: String(v) })), o.choruses, (v) => { o.choruses = v; })),
-          assisted ? field(L('提示內容', 'Hints'), chips([{ v: 'scale', label: L('和弦音+音階', 'Chord + scale') }, { v: 'chord', label: L('只有和弦音', 'Chord tones') }, { v: 'guide', label: L('只有 3/7 導音', 'Guide tones 3/7') }], o.hint, (v) => { o.hint = v; })) : null,
-          assisted ? field(L('標記文字', 'Labels'), chips([{ v: 'degree', label: L('級數', 'Degrees') }, { v: 'name', label: L('音名', 'Names') }, { v: 'none', label: L('無', 'None') }], o.label, (v) => { o.label = v; })) : null,
-          assisted ? toggle(L('預告下一個和弦（最後一拍）', 'Preview next chord (last beat)'), o.preview, (v) => { o.preview = v; }) : toggle(L('顯示和弦譜', 'Show chord chart'), o.chart, (v) => { o.chart = v; drawChart(); }),
+          field(L('風格', 'Style', 'スタイル'), chips([{ v: 'swing', label: 'Swing' }, { v: 'bossa', label: 'Bossa' }], o.style, (v) => { o.style = v; })),
+          field(L('次數 (chorus)', 'Choruses', '回数（コーラス）'), chips([1, 2, 3, 4].map((v) => ({ v, label: String(v) })), o.choruses, (v) => { o.choruses = v; })),
+          assisted ? field(L('提示內容', 'Hints', 'ヒント内容'), chips([{ v: 'scale', label: L('和弦音+音階', 'Chord + scale', 'コードトーン＋スケール') }, { v: 'chord', label: L('只有和弦音', 'Chord tones', 'コードトーンのみ') }, { v: 'guide', label: L('只有 3/7 導音', 'Guide tones 3/7', '3/7 度ガイドトーンのみ') }], o.hint, (v) => { o.hint = v; })) : null,
+          assisted ? field(L('標記文字', 'Labels', '表示ラベル'), chips([{ v: 'degree', label: L('級數', 'Degrees', '度数') }, { v: 'name', label: L('音名', 'Names', '音名') }, { v: 'none', label: L('無', 'None', 'なし') }], o.label, (v) => { o.label = v; })) : null,
+          assisted ? toggle(L('預告下一個和弦（最後一拍）', 'Preview next chord (last beat)', '次のコードを予告（最後の拍）'), o.preview, (v) => { o.preview = v; }) : toggle(L('顯示和弦譜', 'Show chord chart', 'コード譜を表示'), o.chart, (v) => { o.chart = v; drawChart(); }),
         ].filter(Boolean),
       });
       let tl, key, tr, bk, notes = [], playing = false, curSeg = -1, lastRun = null;
@@ -47,7 +47,7 @@ function makeMode(assisted) {
         drawChart();
       }
       function drawChart() {
-        ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key')} ${keyName(key, tl.minor)}`), ` · ${L(tl.prog.zh, tl.prog.en)}`));
+        ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key', 'キー')} ${keyName(key, tl.minor)}`), ` · ${L(tl.prog.zh, tl.prog.en, tl.prog.ja)}`));
         const showChart = assisted || o.chart;
         const segNow = curSeg >= 0 ? bk.segments[curSeg] : null;
         const chart = h('div', { class: 'chart' + (showChart ? '' : ' hidden-chart') });
@@ -62,9 +62,9 @@ function makeMode(assisted) {
         const nowBox = h('div', { class: 'now-box' });
         if (segNow && (assisted || o.chart)) {
           const nx = bk.segments[curSeg + 1];
-          nowBox.append(h('div', { class: 'now-sym' }, segNow.sym), assisted ? h('div', { class: 'now-scale' }, `${keyName(segNow.root)} ${SCALE_NAMES[QUAL[segNow.q].scale]}`) : '', nx && nx.sym !== segNow.sym ? h('div', { class: 'now-next' }, L('下一個：', 'Next: ') + nx.sym) : '');
-        } else if (segNow) nowBox.append(h('div', { class: 'now-sym' }, `${L('第', 'Bar ')}${segNow.bar + 1}${L(' 小節', '')}`));
-        else if (playing) nowBox.append(h('div', { class: 'now-sym' }, L('預備…', 'Count-in…')));
+          nowBox.append(h('div', { class: 'now-sym' }, segNow.sym), assisted ? h('div', { class: 'now-scale' }, `${keyName(segNow.root)} ${SCALE_NAMES[QUAL[segNow.q].scale]}`) : '', nx && nx.sym !== segNow.sym ? h('div', { class: 'now-next' }, L('下一個：', 'Next: ', '次：') + nx.sym) : '');
+        } else if (segNow) nowBox.append(h('div', { class: 'now-sym' }, `${L('第', 'Bar ', '')}${segNow.bar + 1}${L(' 小節', '', ' 小節目')}`));
+        else if (playing) nowBox.append(h('div', { class: 'now-sym' }, L('預備…', 'Count-in…', 'カウント…')));
         ui.stage.replaceChildren(nowBox, chart);
       }
       function hintsFor(seg, layer, cls) {
@@ -95,7 +95,7 @@ function makeMode(assisted) {
         playing = true;
         drawChart();
         tr.start(ev);
-        ui.result.replaceChildren(h('p', { class: 'muted' }, L('演奏中…按下方的指板/鍵盤即興。', 'Playing… improvise on the instrument below.')));
+        ui.result.replaceChildren(h('p', { class: 'muted' }, L('演奏中…按下方的指板/鍵盤即興。', 'Playing… improvise on the instrument below.', '演奏中…下の指板／鍵盤でアドリブしよう。')));
       }
       const off = inst.onPress((midi, { time }) => {
         if (!playing || !tr) return;
@@ -119,15 +119,15 @@ function makeMode(assisted) {
       function report(res, segs) {
         const box = h('div', { class: 'report' });
         if (res.tooFew) { box.append(h('p', null, res.tips[0])); ui.result.replaceChildren(box); return; }
-        box.append(h('div', { class: 'grade-row' }, h('div', { class: 'grade g-' + res.grade }, res.grade), h('div', null, h('div', { class: 'score-big' }, String(res.total)), h('div', { class: 'muted' }, L(`${res.count} 個音・${res.phrases} 個樂句`, `${res.count} notes · ${res.phrases} phrases`)))));
+        box.append(h('div', { class: 'grade-row' }, h('div', { class: 'grade g-' + res.grade }, res.grade), h('div', null, h('div', { class: 'score-big' }, String(res.total)), h('div', { class: 'muted' }, L(`${res.count} 個音・${res.phrases} 個樂句`, `${res.count} notes · ${res.phrases} phrases`, `${res.count} 音・${res.phrases} フレーズ`)))));
         box.append(h('div', { class: 'metrics' }, res.metrics.map((m) => h('div', { class: 'metric' },
           h('div', { class: 'm-top' }, h('span', null, m.name), h('b', null, m.score)),
           h('div', { class: 'meter' }, h('i', { style: { width: m.score + '%' } })),
           h('div', { class: 'm-detail' }, m.detail)))));
         box.append(timeline(res, segs));
         if (res.praise) box.append(h('p', { class: 'good' }, '👍 ' + res.praise));
-        if (res.tips.length) box.append(h('h4', null, L('下次可以試試', 'Try next time')), h('ul', null, res.tips.map((t) => h('li', null, t))));
-        if (res.next) box.append(h('p', { class: 'next-rec' }, '➡ ' + L(res.next.zh, res.next.en), ' ', btn(L('前往', 'Go'), () => go(res.next.mode), 'small')));
+        if (res.tips.length) box.append(h('h4', null, L('下次可以試試', 'Try next time', '次はこれを試そう')), h('ul', null, res.tips.map((t) => h('li', null, t))));
+        if (res.next) box.append(h('p', { class: 'next-rec' }, '➡ ' + L(res.next.zh, res.next.en, res.next.ja), ' ', btn(L('前往', 'Go', '行く'), () => go(res.next.mode), 'small')));
         ui.result.replaceChildren(box);
         box.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -138,11 +138,11 @@ function makeMode(assisted) {
         segs.forEach((s) => wrap.append(h('div', { class: 'tl-seg', style: { left: s.gStart * W + '%', width: s.beats * W + '%' } }, s.sym)));
         const lo = Math.min(...res.perNote.map((p) => p.midi)), hi = Math.max(...res.perNote.map((p) => p.midi));
         res.perNote.forEach((p) => wrap.append(h('i', { class: 'tl-n ' + p.cls + (p.resolved ? ' res' : ''), title: p.deg, style: { left: Math.max(0, p.beat) * W + '%', bottom: (hi === lo ? 50 : ((p.midi - lo) / (hi - lo)) * 80 + 10) + '%' } })));
-        return h('div', null, h('h4', null, L('演奏時間軸', 'Your solo')), wrap,
-          h('div', { class: 'legend' }, ['chord', 'tension', 'blue', 'outside'].map((c) => h('span', null, h('i', { class: 'tl-n ' + c }), { chord: L('和弦音', 'Chord'), tension: L('延伸音', 'Tension'), blue: L('藍調音', 'Blue'), outside: L('外音', 'Outside') }[c]))));
+        return h('div', null, h('h4', null, L('演奏時間軸', 'Your solo', '演奏タイムライン')), wrap,
+          h('div', { class: 'legend' }, ['chord', 'tension', 'blue', 'outside'].map((c) => h('span', null, h('i', { class: 'tl-n ' + c }), { chord: L('和弦音', 'Chord', 'コードトーン'), tension: L('延伸音', 'Tension', 'テンション'), blue: L('藍調音', 'Blue', 'ブルーノート'), outside: L('外音', 'Outside', 'アウト') }[c]))));
       }
       function replay() {
-        if (!lastRun || playing) { if (!lastRun) toast(L('先演奏一次', 'Play once first')); return; }
+        if (!lastRun || playing) { if (!lastRun) toast(L('先演奏一次', 'Play once first', 'まず一度演奏してください')); return; }
         stop();
         audio.unlock();
         const r = lastRun;
@@ -156,12 +156,12 @@ function makeMode(assisted) {
         tr.start(ev);
       }
       ui.actions.append(
-        btn('▶ ' + L('開始', 'Start'), start, 'primary'),
-        btn('■ ' + L('停止並評分', 'Stop & score'), () => {
+        btn('▶ ' + L('開始', 'Start', 'スタート'), start, 'primary'),
+        btn('■ ' + L('停止並評分', 'Stop & score', 'ストップして採点'), () => {
           if (playing) { const keep = tr; tr = null; const beats = (keep.elapsed() - bk.startT) / bk.spb; keep.stop(); finish(beats); } else stop();
         }),
-        btn('🔁 ' + L('回放我的演奏', 'Replay my solo'), replay),
-        btn('🎲 ' + L('換調', 'New key'), () => { if (o.key !== 'random') o.key = 'random'; build(); }),
+        btn('🔁 ' + L('回放我的演奏', 'Replay my solo', '自分の演奏を再生'), replay),
+        btn('🎲 ' + L('換調', 'New key', 'キーを変える'), () => { if (o.key !== 'random') o.key = 'random'; build(); }),
       );
       build();
       return () => { stop(); off(); inst.clear(); };

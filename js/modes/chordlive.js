@@ -8,18 +8,18 @@ import { levelChips, pickKey, chordButtons, chordLabel, labelChips, big } from '
 
 export default {
   id: 'chordlive', icon: '⏱️', cat: 'chord',
-  title: () => L('即時和弦判斷', 'Live chord ID'),
-  desc: () => L('伴奏播放中，在每個小節內選出正在響的和弦', 'Pick each chord while the band plays'),
+  title: () => L('即時和弦判斷', 'Live chord ID', 'リアルタイム・コード判定'),
+  desc: () => L('伴奏播放中，在每個小節內選出正在響的和弦', 'Pick each chord while the band plays', '伴奏の演奏中、各小節で鳴っているコードを選ぶ'),
   mount(root, { inst }) {
     const o = modeOpts('chordlive', { level: 1, tempo: 80, bars: 8, label: 'both', style: 'swing' });
     const ui = shell(root, {
-      intro: L('第一小節是 I 級（提示）。之後每個小節，在它還在響的時候按下你聽到的和弦。', 'Bar 1 is the I chord (given). For each following bar, choose the chord while it is sounding.'),
+      intro: L('第一小節是 I 級（提示）。之後每個小節，在它還在響的時候按下你聽到的和弦。', 'Bar 1 is the I chord (given). For each following bar, choose the chord while it is sounding.', '1 小節目は I（ヒント）。以降は各小節、鳴っている間に聴こえたコードを押しましょう。'),
       options: [
-        field(L('難度', 'Level'), levelChips(o.level, (v) => { o.level = v; reset(); }, 3)),
-        field(L('速度', 'Tempo'), chips([60, 72, 80, 96, 112].map((v) => ({ v, label: String(v) })), o.tempo, (v) => { o.tempo = v; })),
-        field(L('長度', 'Length'), chips([{ v: 4, label: '4' }, { v: 8, label: '8' }, { v: 12, label: '12' }, { v: 16, label: '16' }], o.bars, (v) => { o.bars = v; reset(); })),
-        field(L('風格', 'Style'), chips([{ v: 'swing', label: 'Swing' }, { v: 'bossa', label: 'Bossa' }], o.style, (v) => { o.style = v; })),
-        field(L('按鈕標示', 'Labels'), labelChips(o.label, (v) => { o.label = v; reset(); })),
+        field(L('難度', 'Level', 'レベル'), levelChips(o.level, (v) => { o.level = v; reset(); }, 3)),
+        field(L('速度', 'Tempo', 'テンポ'), chips([60, 72, 80, 96, 112].map((v) => ({ v, label: String(v) })), o.tempo, (v) => { o.tempo = v; })),
+        field(L('長度', 'Length', '長さ'), chips([{ v: 4, label: '4' }, { v: 8, label: '8' }, { v: 12, label: '12' }, { v: 16, label: '16' }], o.bars, (v) => { o.bars = v; reset(); })),
+        field(L('風格', 'Style', 'スタイル'), chips([{ v: 'swing', label: 'Swing' }, { v: 'bossa', label: 'Bossa' }], o.style, (v) => { o.style = v; })),
+        field(L('按鈕標示', 'Labels', 'ボタン表記'), labelChips(o.label, (v) => { o.label = v; reset(); })),
       ],
     });
     let tl, tr, cur, answers, playing, key, review = false;
@@ -39,7 +39,7 @@ export default {
       return '?';
     }
     function draw() {
-      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key')} ${keyName(key)}`), ` · ${o.tempo} BPM`));
+      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key', 'キー')} ${keyName(key)}`), ` · ${o.tempo} BPM`));
       const chart = h('div', { class: 'chart' });
       for (let b = 0; b < tl.bars; b++) {
         const bar = h('div', { class: 'bar' });
@@ -94,14 +94,14 @@ export default {
       const sc = Math.round((ok / n) * 100);
       recordSession('chordlive', sc, { level: o.level });
       draw();
-      ui.result.replaceChildren(big(`${sc}`, 'score-big'), h('p', null, L(`答對 ${ok}/${n} 個小節`, `${ok}/${n} bars correct`)),
-        h('p', { class: 'muted' }, sc >= 85 ? L('很棒！可以提高速度或難度。', 'Great! Raise the tempo or level.') : L('提示：先聽貝斯的根音移動，再聽和弦的明暗（大/小/屬七）。', 'Tip: follow the bass root first, then hear the colour (major / minor / dominant).')));
+      ui.result.replaceChildren(big(`${sc}`, 'score-big'), h('p', null, L(`答對 ${ok}/${n} 個小節`, `${ok}/${n} bars correct`, `${n} 小節中 ${ok} 小節正解`)),
+        h('p', { class: 'muted' }, sc >= 85 ? L('很棒！可以提高速度或難度。', 'Great! Raise the tempo or level.', 'すばらしい！テンポかレベルを上げてみましょう。') : L('提示：先聽貝斯的根音移動，再聽和弦的明暗（大/小/屬七）。', 'Tip: follow the bass root first, then hear the colour (major / minor / dominant).', 'ヒント：まずベースのルートの動きを追い、次にコードの明暗（メジャー／マイナー／ドミナント）を聴きましょう。')));
     }
     ui.actions.append(
-      btn('▶ ' + L('開始', 'Start'), () => play(false), 'primary'),
-      btn('■ ' + L('停止', 'Stop'), () => { stop(); draw(); }),
-      btn('🔁 ' + L('看答案再聽', 'Review with answers'), () => play(true)),
-      btn('🎲 ' + L('新進行', 'New progression'), reset),
+      btn('▶ ' + L('開始', 'Start', 'スタート'), () => play(false), 'primary'),
+      btn('■ ' + L('停止', 'Stop', 'ストップ'), () => { stop(); draw(); }),
+      btn('🔁 ' + L('看答案再聽', 'Review with answers', '答えを見ながら聴く'), () => play(true)),
+      btn('🎲 ' + L('新進行', 'New progression', '新しい進行'), reset),
     );
     reset();
     return () => { stop(); inst.clear(); };

@@ -16,14 +16,14 @@ const LV = {
 
 export default {
   id: 'reading', icon: '📖', cat: 'board',
-  title: () => L('讀譜練習', 'Sight reading'),
-  desc: () => L('看五線譜上的音，在指板上彈出正確音高', 'Read the staff and play the exact pitch'),
+  title: () => L('讀譜練習', 'Sight reading', '読譜練習'),
+  desc: () => L('看五線譜上的音，在指板上彈出正確音高', 'Read the staff and play the exact pitch', '五線譜の音を読んで、正しい高さで指板で弾く'),
   mount(root, { inst }) {
     const o = modeOpts('reading', { level: 1 });
     const guitar = inst.type === 'guitar';
     const ui = shell(root, {
-      intro: guitar ? L('吉他譜的實際音高比記譜低一個八度（譜號下方的 8）。請彈出正確的八度。', 'Guitar music sounds an octave lower than written (the 8 under the clef). Play the exact octave.') : L('看譜，彈出正確的音高與八度。', 'Read the note and play the exact pitch.'),
-      options: [field(L('難度', 'Level'), levelChips(o.level, (v) => { o.level = v; start(); }, 4))],
+      intro: guitar ? L('吉他譜的實際音高比記譜低一個八度（譜號下方的 8）。請彈出正確的八度。', 'Guitar music sounds an octave lower than written (the 8 under the clef). Play the exact octave.', 'ギター譜は実音が記譜より 1 オクターブ低くなります（ト音記号の下の 8）。正しいオクターブで弾きましょう。') : L('看譜，彈出正確的音高與八度。', 'Read the note and play the exact pitch.', '譜面を読んで、正しい音とオクターブで弾きましょう。'),
+      options: [field(L('難度', 'Level', 'レベル'), levelChips(o.level, (v) => { o.level = v; start(); }, 4))],
     });
     let qn, ok, notes, idx, staff, flat, t0, miss, active;
     const shift = guitar ? 12 : 0;
@@ -79,7 +79,7 @@ export default {
         miss = true;
         inst.flash(midi, 'bad', pos);
         staff.set(idx, 'bad');
-        if (mod(midi) === mod(t)) ui.result.replaceChildren(h('p', { class: 'muted' }, L('音名對了，八度不同', 'Right note, wrong octave')));
+        if (mod(midi) === mod(t)) ui.result.replaceChildren(h('p', { class: 'muted' }, L('音名對了，八度不同', 'Right note, wrong octave', '音名は正しいが、オクターブが違います')));
       }
     });
     function end() {
@@ -90,11 +90,11 @@ export default {
       recordSession('reading', sc, { level: o.level });
       inst.clear('q');
       ui.stage.replaceChildren(big(String(sc), 'score-big'));
-      ui.result.replaceChildren(h('p', null, L(`答對 ${ok}/${ROUND}・平均每音 ${per.toFixed(1)} 秒`, `${ok}/${ROUND} correct · ${per.toFixed(1)}s per note`)));
+      ui.result.replaceChildren(h('p', null, L(`答對 ${ok}/${ROUND}・平均每音 ${per.toFixed(1)} 秒`, `${ok}/${ROUND} correct · ${per.toFixed(1)}s per note`, `${ROUND} 問中 ${ok} 問正解・1 音あたり平均 ${per.toFixed(1)} 秒`)));
     }
     ui.actions.append(
-      btn('👁 ' + L('看位置', 'Show spot'), () => { if (active) { miss = true; inst.mark('q', [{ midi: notes[idx], cls: 'target', label: midiName(notes[idx], flat) }]); } }),
-      btn('🔄 ' + L('重新開始', 'Restart'), start, 'primary'),
+      btn('👁 ' + L('看位置', 'Show spot', '位置を見る'), () => { if (active) { miss = true; inst.mark('q', [{ midi: notes[idx], cls: 'target', label: midiName(notes[idx], flat) }]); } }),
+      btn('🔄 ' + L('重新開始', 'Restart', 'もう一度'), start, 'primary'),
     );
     start();
     return () => { off(); inst.clear(); };

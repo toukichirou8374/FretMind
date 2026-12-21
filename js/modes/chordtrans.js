@@ -8,19 +8,19 @@ import { levelChips, pickKey, chordButtons, chordLabel, labelChips, big } from '
 
 export default {
   id: 'chordtrans', icon: '📝', cat: 'chord',
-  title: () => L('聽後採和弦', 'Chord transcription'),
-  desc: () => L('聽完一段進行，再把每個和弦填回去', 'Listen to a progression, then fill in the chords'),
+  title: () => L('聽後採和弦', 'Chord transcription', 'コード耳コピ'),
+  desc: () => L('聽完一段進行，再把每個和弦填回去', 'Listen to a progression, then fill in the chords', '進行を聴き終えてから、各コードを埋める'),
   mount(root, { inst }) {
     const o = modeOpts('chordtrans', { level: 1, bars: 4, tempo: 90, drums: true, split: false, label: 'both' });
     const ui = shell(root, {
-      intro: L('先聽完整段（可以重聽，但會稍微扣分），再點選每一格填入和弦。第一格是 I 級。', 'Listen first (replays cost a little), then fill each slot. Slot 1 is the I chord.'),
+      intro: L('先聽完整段（可以重聽，但會稍微扣分），再點選每一格填入和弦。第一格是 I 級。', 'Listen first (replays cost a little), then fill each slot. Slot 1 is the I chord.', 'まず全体を聴きます（聴き直しも可、少し減点）。その後、各マスをタップしてコードを入れます。1 マス目は I です。'),
       options: [
-        field(L('難度', 'Level'), levelChips(o.level, (v) => { o.level = v; next(); }, 3)),
-        field(L('長度', 'Length'), chips([{ v: 4, label: '4' }, { v: 8, label: '8' }], o.bars, (v) => { o.bars = v; next(); })),
-        field(L('速度', 'Tempo'), chips([70, 90, 110, 130].map((v) => ({ v, label: String(v) })), o.tempo, (v) => { o.tempo = v; })),
-        toggle(L('鼓組', 'Drums'), o.drums, (v) => { o.drums = v; }),
-        toggle(L('一小節兩個和弦（Lv3）', 'Two chords per bar (Lv3)'), o.split, (v) => { o.split = v; next(); }),
-        field(L('按鈕標示', 'Labels'), labelChips(o.label, (v) => { o.label = v; draw(); })),
+        field(L('難度', 'Level', 'レベル'), levelChips(o.level, (v) => { o.level = v; next(); }, 3)),
+        field(L('長度', 'Length', '長さ'), chips([{ v: 4, label: '4' }, { v: 8, label: '8' }], o.bars, (v) => { o.bars = v; next(); })),
+        field(L('速度', 'Tempo', 'テンポ'), chips([70, 90, 110, 130].map((v) => ({ v, label: String(v) })), o.tempo, (v) => { o.tempo = v; })),
+        toggle(L('鼓組', 'Drums', 'ドラム'), o.drums, (v) => { o.drums = v; }),
+        toggle(L('一小節兩個和弦（Lv3）', 'Two chords per bar (Lv3)', '1 小節に 2 コード（Lv3）'), o.split, (v) => { o.split = v; next(); }),
+        field(L('按鈕標示', 'Labels', 'ボタン表記'), labelChips(o.label, (v) => { o.label = v; draw(); })),
       ],
     });
     let tl, key, fills, sel, plays, tr, checked, playingIdx = -1, revealPlay = false;
@@ -36,7 +36,7 @@ export default {
       setTimeout(() => play(false), 300);
     }
     function draw() {
-      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key')} ${keyName(key)}`), ` · ${L('已播放', 'Plays')} ${plays}`));
+      ui.info.replaceChildren(h('div', { class: 'ctx' }, h('b', null, `${L('調', 'Key', 'キー')} ${keyName(key)}`), ` · ${L('已播放', 'Plays', '再生回数')} ${plays}`));
       const chart = h('div', { class: 'chart' });
       for (let b = 0; b < tl.bars; b++) {
         const bar = h('div', { class: 'bar' });
@@ -81,7 +81,7 @@ export default {
     }
     function check() {
       if (checked) return;
-      if (fills.some((f) => !f)) { ui.result.replaceChildren(h('p', { class: 'bad' }, L('還有空格沒填', 'Some slots are still empty'))); return; }
+      if (fills.some((f) => !f)) { ui.result.replaceChildren(h('p', { class: 'bad' }, L('還有空格沒填', 'Some slots are still empty', 'まだ空いているマスがあります'))); return; }
       checked = true;
       stop();
       let ok = 0;
@@ -90,15 +90,15 @@ export default {
       const sc = Math.max(0, Math.round((ok / n) * 100 - Math.max(0, plays - 2) * 5));
       recordSession('chordtrans', sc, { level: o.level });
       draw();
-      ui.result.replaceChildren(big(String(sc), 'score-big'), h('p', null, L(`答對 ${ok}/${n}・播放 ${plays} 次`, `${ok}/${n} correct · ${plays} plays`)),
-        h('p', { class: 'muted' }, L('按「聽答案」會一邊播放一邊在指板上顯示和弦音。', '“Hear answer” plays it back with chord tones on the instrument.')));
+      ui.result.replaceChildren(big(String(sc), 'score-big'), h('p', null, L(`答對 ${ok}/${n}・播放 ${plays} 次`, `${ok}/${n} correct · ${plays} plays`, `${n} 問中 ${ok} 問正解・再生 ${plays} 回`)),
+        h('p', { class: 'muted' }, L('按「聽答案」會一邊播放一邊在指板上顯示和弦音。', '“Hear answer” plays it back with chord tones on the instrument.', '「答えを聴く」を押すと、再生しながら指板にコードトーンを表示します。')));
     }
     ui.actions.append(
-      btn('▶ ' + L('播放', 'Play'), () => play(false)),
-      btn('■ ' + L('停止', 'Stop'), stop),
-      btn('✔ ' + L('對答案', 'Check'), check, 'primary'),
-      btn('🔁 ' + L('聽答案', 'Hear answer'), () => { if (checked) play(true); }),
-      btn('⏭ ' + L('下一題', 'Next'), next),
+      btn('▶ ' + L('播放', 'Play', '再生'), () => play(false)),
+      btn('■ ' + L('停止', 'Stop', 'ストップ'), stop),
+      btn('✔ ' + L('對答案', 'Check', '答え合わせ'), check, 'primary'),
+      btn('🔁 ' + L('聽答案', 'Hear answer', '答えを聴く'), () => { if (checked) play(true); }),
+      btn('⏭ ' + L('下一題', 'Next', '次の問題'), next),
     );
     next();
     return () => { stop(); inst.clear(); };
