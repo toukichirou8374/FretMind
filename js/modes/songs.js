@@ -45,7 +45,9 @@ function songTimeline(song, key) {
     chords.push({ sym0: s, root, q: pc.q, rel: mod(root - key), start: b, beats: 1, bar: Math.floor(b / 4), sym: chordSym(root, pc.q, key), roman: roman(mod(root - key), pc.q) });
   });
   const melody = p.notes.filter((n) => n.beat < bars * 4).map((n) => ({ ...n, midi: n.midi + shift }));
-  return { tl: { chords, beats: bars * 4, bars, key, ctxKey: key, minor: false, blues: false, prog: { zh: song.title, en: song.title, ja: song.title } }, melody };
+  // 指彈曲：老師彈主旋律時彈整首原曲（全部的音）
+  const full = song.data?.full ? song.data.full.map(([midi, beat, dur]) => ({ midi: midi + shift, beat, dur })) : null;
+  return { full, tl: { chords, beats: bars * 4, bars, key, ctxKey: key, minor: false, blues: false, prog: { zh: song.title, en: song.title, ja: song.title } }, melody };
 }
 
 /** 吉他 shell voicing（根音＋3 度＋7 度）的位置；鋼琴回傳音高 */
@@ -90,7 +92,7 @@ export default {
   mount(root, { inst }) {
     const o = modeOpts('songs', { song: 'saints', key: 'song', tempo: 0, cycle: 'full', choruses: 3, headOut: true, comp: 'rhythm', guide: true, sheet: true, hints: true, exact: false });
     if (!o.tempo || o.tempo < 60) o.tempo = (SONGS.find((x) => x.id === o.song) || SONGS[0]).tempo;
-    let song, tl, melody, bk, tr = null, playing = false, notes = [], secs = [], curSec = -1, curSeg = null, prevFret = 5, mShape = [];
+    let song, tl, melody, full, bk, tr = null, playing = false, notes = [], secs = [], curSec = -1, curSeg = null, prevFret = 5, mShape = [];
     const tVoice = () => (inst.type === 'guitar' ? 'piano' : 'guitar');
     const ui = shell(root, {
       intro: L('就像上課：曲子從頭到尾一直跑，每 8 小節你和老師交換角色——老師彈主旋律時你伴奏，下一段換你彈主旋律、老師伴奏，再輪到即興……一圈輪不完就在第二遍接著輪。最後一遍由你彈主旋律收尾。',
@@ -129,13 +131,15 @@ export default {
       stop();
       song = SONGS.find((s) => s.id === o.song) || SONGS[0];
       const key = o.key === 'song' ? song.key : +o.key;
-      ({ tl, melody } = songTimeline(song, key));
+      ({ tl, melody, full } = songTimeline(song, key));
       // 吉他：旋律移到指板好彈的音域
       const r = inst.range(), hiM = Math.max(...melody.map((n) => n.midi)), loM = Math.min(...melody.map((n) => n.midi));
-      let oct = 0;
-      while (hiM + oct > r.hi && loM + oct - 12 >= r.lo - 2) oct -= 12;
-      while (loM + oct < r.lo) oct += 12;
-      melody = melody.map((n) => ({ ...n, midi: n.midi + oct }));
+      // 選超出音域最少的八度（同樣少就保留原本的高度），只有少數超出的音個別移八度，不讓整首掉到低把位
+      const outN = (oct) => melody.filter((n) => n.midi + oct < r.lo || n.midi + oct > r.hi).length;
+      const oct = outN(0) <= melody.length * 0.1 ? 0 : [-12, 12, -24].reduce((b, x) => (outN(x) < outN(b) ? x : b), 0); // 超出不到一成就不移八度
+      const fold = (x) => { while (x > r.hi && x - 12 >= r.lo) x -= 12; while (x < r.lo && x + 12 <= r.hi) x += 12; return x; };
+      melody = melody.map((n) => ({ ...n, midi: fold(n.midi + oct) }));
+      void hiM; void loM;
       if (!o.tempo || o.tempo < 60) o.tempo = song.tempo;
       ui.result.replaceChildren();
       drawChart();
@@ -248,7 +252,8 @@ export default {
         secs.push({ k, role: r, melody: secMel, score: null });
         const shape = shapeFor(inst, secMel.map((n) => n.midi));
         ev.push({ t: bk.startT + s0 * spb, ui: () => enterSec(k, shape) });
-        if (r[1] === 'm') secMel.forEach((n) => ev.push({ t: T(n.beat), fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }) }));
+        if (r[1] === 'm' && full) full.filter((n) => n.beat >= within && n.beat < within + secBeats).forEach((n) => ev.push({ t: T(n.beat - within + s0), fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.7, voice: 'guitar', dest: bus }) }));
+        else if (r[1] === 'm') secMel.forEach((n) => ev.push({ t: T(n.beat), fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }) }));
         if (r[1] === 's') {
           const segs = bk.segments.filter((g) => g.gStart >= s0 && g.gStart < s0 + secBeats).map((g) => ({ ...g, gStart: g.gStart - s0 }));
           genSolo(segs, { lo, hi, totalBeats: secBeats, sw: bk.sw }).forEach((n) => ev.push({ t: bk.startT + (n.beat + s0) * spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }), ui: () => inst.flash(n.midi, 'ok') }));
