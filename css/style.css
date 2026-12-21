@@ -234,3 +234,9 @@ table.stats th { color: var(--muted); font-weight: 500; }
   .chord-name, .big { font-size: 30px; }
   .mode .intro { display: none; }
 }
+.pill.mic { --lv: 0; min-width: 2.4em; font-variant-numeric: tabular-nums; }
+.pill.mic.on { background: color-mix(in srgb, var(--acc) calc(25% + var(--lv) * 60%), var(--bg3)); border-color: var(--acc); }
+.rec-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.rec-box h4 { width: 100%; margin: 0; }
+.rec-box audio { flex: 1 1 220px; min-width: 0; }
+a.btn { display: inline-block; text-decoration: none; color: inherit; }

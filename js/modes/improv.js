@@ -6,6 +6,8 @@ import { InstrumentView } from '../instrument.js';
 import { analyzeImprov } from '../scoring.js';
 import { modeOpts, recordSession, settings } from '../store.js';
 import { pickKey, keyOptions, progOptions, big } from './common.js';
+import { mic } from '../micinput.js';
+import { toggleMic } from '../app.js';
 
 export function tempoField(o, min = 50, max = 240) {
   const lab = h('b', null, String(o.tempo));
@@ -13,16 +15,19 @@ export function tempoField(o, min = 50, max = 240) {
   return field(h('span', null, L('速度 ', 'Tempo ', 'テンポ '), lab, ' BPM'), input);
 }
 
-function makeMode(assisted) {
-  const id = assisted ? 'assist' : 'free';
+function makeMode(kind) {
+  const assisted = kind === 'assist', recMode = kind === 'record';
+  const id = kind;
   return {
-    id, icon: assisted ? '🧭' : '🎷', cat: 'improv',
-    title: () => (assisted ? L('輔助即興', 'Assisted improv', 'アシスト・アドリブ') : L('自由即興', 'Free improv', 'フリー・アドリブ')),
-    desc: () => (assisted ? L('伴奏播放時，指板即時顯示可彈的音，結束後評分', 'Backing track + live note map, scored at the end', '伴奏に合わせて弾ける音を指板にリアルタイム表示、最後に採点') : L('沒有提示，只有伴奏和你的耳朵，結束後評分', 'No hints – just the band and your ears. Scored.', 'ヒントなし。伴奏と自分の耳だけで弾き、最後に採点')),
+    id, icon: assisted ? '🧭' : recMode ? '🎙️' : '🎷', cat: 'improv',
+    title: () => (assisted ? L('輔助即興', 'Assisted improv', 'アシスト・アドリブ') : recMode ? L('錄音即興（真樂器）', 'Record a solo (real instrument)', '録音アドリブ（本物の楽器）') : L('自由即興', 'Free improv', 'フリー・アドリブ')),
+    desc: () => (recMode ? L('拿真的吉他或鋼琴跟著伴奏彈，錄下來回放、存檔並評分', 'Play your real guitar or piano with the band – record, listen back, save and get scored', '本物のギターやピアノで伴奏に合わせて弾き、録音・再生・保存して採点') : assisted ? L('伴奏播放時，指板即時顯示可彈的音，結束後評分', 'Backing track + live note map, scored at the end', '伴奏に合わせて弾ける音を指板にリアルタイム表示、最後に採点') : L('沒有提示，只有伴奏和你的耳朵，結束後評分', 'No hints – just the band and your ears. Scored.', 'ヒントなし。伴奏と自分の耳だけで弾き、最後に採点')),
     mount(root, { inst, go }) {
       const o = modeOpts(id, { prog: assisted ? 'maj7' : '251', key: 'random', tempo: assisted ? 90 : 110, style: 'swing', choruses: 2, hint: 'scale', label: settings().hintLabel || 'degree', preview: true, chart: true });
       const ui = shell(root, {
-        intro: assisted
+        intro: recMode
+          ? L('用手機麥克風收音（原聲吉他、鋼琴），或用導線／音訊介面接電吉他。按「開始」會打開麥克風、和樂團一起錄音。請戴耳機，不然伴奏會被收進去。單音旋律偵測最準，和弦不會被評分。', 'Use the phone mic (acoustic guitar, piano) or a cable / audio interface (electric guitar). Start opens the mic and records you with the band. Wear headphones so the backing isn’t picked up. Single-note lines are detected best; chords aren’t scored.', 'スマホのマイク（アコギ・ピアノ）か、ケーブル／オーディオインターフェース（エレキ）で入力。「スタート」でマイクがオンになり、バンドと一緒に録音します。伴奏が入らないようイヤホンを使ってください。単音のメロディが最もよく検出されます（和音は採点しません）。')
+          : assisted
           ? L('按「開始」後有一小節預備拍。指板上：紅＝根音、橘＝3/7 導音、黃＝其他和弦音、灰＝音階音。跟著和弦變化即興吧！', 'Press Start (one bar count-in). Red = root, orange = 3rd/7th, yellow = other chord tones, grey = scale tones. Improvise over the changes!', '「スタート」で 1 小節のカウントが入ります。指板：赤＝ルート、オレンジ＝3/7 度のガイドトーン、黄＝その他のコードトーン、灰＝スケール音。コードの流れに乗ってアドリブしよう！')
           : L('沒有任何位置提示。靠耳朵與記憶即興，結束後會分析你的和聲、節奏與樂句。', 'No position hints. Improvise by ear; afterwards you get an analysis of harmony, rhythm and phrasing.', '位置のヒントはありません。耳と記憶でアドリブし、終了後にハーモニー・リズム・フレーズを分析します。'),
         options: [
@@ -36,8 +41,36 @@ function makeMode(assisted) {
           assisted ? toggle(L('預告下一個和弦（最後一拍）', 'Preview next chord (last beat)', '次のコードを予告（最後の拍）'), o.preview, (v) => { o.preview = v; }) : toggle(L('顯示和弦譜', 'Show chord chart', 'コード譜を表示'), o.chart, (v) => { o.chart = v; drawChart(); }),
         ].filter(Boolean),
       });
-      let tl, key, tr, bk, notes = [], playing = false, curSeg = -1, lastRun = null;
-      const stop = () => { if (tr) tr.stop(); tr = null; playing = false; curSeg = -1; inst.clear('hint'); inst.clear('next'); };
+      let tl, key, tr, bk, notes = [], playing = false, curSeg = -1, lastRun = null, rec = null, recUrl = null;
+      const stop = () => { if (tr) tr.stop(); tr = null; playing = false; curSeg = -1; inst.clear('hint'); inst.clear('next'); if (rec) stopRec(); };
+      // ---- 錄音：把伴奏和麥克風混在一起錄 ----
+      function startRec() {
+        const ctx = audio.ready(), dest = ctx.createMediaStreamDestination();
+        const dl = ctx.createDelay(1);
+        dl.delayTime.value = Math.min(0.6, audio.latency() + 0.03); // 你聽到伴奏有延遲，彈進來的聲音也有延遲：把伴奏往後對齊
+        audio.outputNode().connect(dl); dl.connect(dest);
+        const g = ctx.createGain(); g.gain.value = 1.2;
+        mic.source.connect(g); g.connect(dest);
+        const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t));
+        const mr = new MediaRecorder(dest.stream, type ? { mimeType: type } : undefined);
+        const chunks = [];
+        mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        const done = new Promise((ok) => { mr.onstop = () => ok(new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' })); });
+        mr.start(1000);
+        rec = { mr, done, cleanup: () => { try { audio.outputNode().disconnect(dl); } catch { /* ignore */ } try { mic.source.disconnect(g); } catch { /* ignore */ } } };
+      }
+      function stopRec() {
+        const r = rec; rec = null;
+        if (!r) return null;
+        if (r.mr.state !== 'inactive') r.mr.stop();
+        return r.done.then((blob) => { r.cleanup(); if (recUrl) URL.revokeObjectURL(recUrl); recUrl = URL.createObjectURL(blob); return { url: recUrl, ext: /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm' }; });
+      }
+      function recBox(r) {
+        const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+        return h('div', { class: 'rec-box' }, h('h4', null, '🎙️ ' + L('你的錄音（含伴奏）', 'Your recording (with band)', 'あなたの録音（伴奏入り）')),
+          h('audio', { controls: true, src: r.url, preload: 'auto' }),
+          h('a', { class: 'btn small', href: r.url, download: `fretmind-${stamp}.${r.ext}` }, '⬇ ' + L('存到手機', 'Save', '保存')));
+      }
       function build() {
         stop();
         key = o.key === 'random' ? pickKey() : +o.key;
@@ -72,9 +105,13 @@ function makeMode(assisted) {
         if (cls) marks.forEach((m) => { m.cls = cls; });
         inst.mark(layer, marks);
       }
-      function start() {
+      async function start() {
         stop();
         audio.unlock();
+        if (recMode) {
+          if (!window.MediaRecorder) { toast(L('這個瀏覽器不支援錄音', 'Recording isn’t supported in this browser', 'このブラウザは録音に対応していません')); return; }
+          if (!(await toggleMic(true))) return;
+        }
         if (o.key === 'random') build();
         notes = [];
         bk = buildBacking(tl, { tempo: o.tempo, style: o.style, countIn: 1, choruses: o.choruses });
@@ -95,7 +132,8 @@ function makeMode(assisted) {
         playing = true;
         drawChart();
         tr.start(ev);
-        ui.result.replaceChildren(h('p', { class: 'muted' }, L('演奏中…按下方的指板/鍵盤即興。', 'Playing… improvise on the instrument below.', '演奏中…下の指板／鍵盤でアドリブしよう。')));
+        if (recMode) startRec();
+        ui.result.replaceChildren(h('p', { class: 'muted' }, recMode ? '🔴 ' + L('錄音中…拿起樂器彈吧！', 'Recording… play your instrument!', '録音中…楽器を弾こう！') : L('演奏中…按下方的指板/鍵盤即興。', 'Playing… improvise on the instrument below.', '演奏中…下の指板／鍵盤でアドリブしよう。')));
       }
       const off = inst.onPress((midi, { time }) => {
         if (!playing || !tr) return;
@@ -110,11 +148,13 @@ function makeMode(assisted) {
         playing = false; curSeg = -1;
         inst.clear('hint'); inst.clear('next');
         drawChart();
+        const recP = recMode ? stopRec() : null;
         const res = analyzeImprov(notes, segs, { totalBeats, blues: tl.blues, keyPc: key, sw: bk.sw, spb: bk.spb, assisted });
         res.totalBeats = totalBeats;
         lastRun = { notes: notes.slice(), tl, o: { ...o }, key };
         if (!res.tooFew) recordSession(id, res.total, { prog: o.prog, tempo: o.tempo });
         report(res, segs);
+        if (recP) recP.then((r) => { const box = ui.result.querySelector('.report'); if (r && box) box.prepend(recBox(r)); });
       }
       function report(res, segs) {
         const box = h('div', { class: 'report' });
@@ -172,5 +212,6 @@ function makeMode(assisted) {
     },
   };
 }
-export const assist = makeMode(true);
-export const free = makeMode(false);
+export const assist = makeMode('assist');
+export const free = makeMode('free');
+export const record = makeMode('record');

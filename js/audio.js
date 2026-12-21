@@ -54,6 +54,8 @@ export function unlock() {
 export const now = () => ready().currentTime;
 export function latency() { ready(); return (ctx.outputLatency || 0) + (ctx.baseLatency || 0); }
 export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
+/** 最終輸出（錄音時把伴奏也錄進去用） */
+export function outputNode() { ready(); return comp; }
 export function createBus(gain = 1) {
   ready();
   const g = ctx.createGain();

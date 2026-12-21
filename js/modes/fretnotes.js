@@ -70,6 +70,10 @@ export default {
       setTimeout(ask, isOk ? 350 : 1100);
     }
     const off = inst.onPress((midi, { pos }) => {
+      if (pos && pos.guess && cur && mod(midi) === mod(cur.midi)) { // 麥克風輸入不知道是哪條弦：挑一條還沒找到的
+        const alt = (pos.alts || []).find((p) => strings().includes(p.s) && !found.has(p.s));
+        if (alt) pos = alt;
+      }
       if (!active || o.sub !== 'find') return;
       if (mod(midi) !== mod(cur.midi) || (inst.type === 'guitar' && !strings().includes(pos.s))) { inst.flash(midi, 'bad', pos); cur.miss = true; return; }
       inst.flash(midi, 'ok', pos);

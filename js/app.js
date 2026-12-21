@@ -1,9 +1,10 @@
 import { h, L, setLang, getLang, btn, toast, toggle, select, field, chips } from './ui.js';
 import { InstrumentView } from './instrument.js';
 import * as audio from './audio.js';
-import { setNaming, keyName } from './theory.js';
+import { setNaming, keyName, midiName } from './theory.js';
+import { mic } from './micinput.js';
 import { settings, updateSettings, onSettings, modeStats, streak, todayModeCount, activeDays, exportAll, importAll, resetStats } from './store.js';
-import phrase from './modes/phrase.js';
+import phrase, { phraseGuide } from './modes/phrase.js';
 import chord from './modes/chord.js';
 import interval from './modes/interval.js';
 import degree from './modes/degree.js';
@@ -11,10 +12,10 @@ import fretnotes from './modes/fretnotes.js';
 import reading from './modes/reading.js';
 import chordlive from './modes/chordlive.js';
 import chordtrans from './modes/chordtrans.js';
-import { assist, free } from './modes/improv.js';
+import { assist, free, record } from './modes/improv.js';
 import callresp from './modes/callresp.js';
 
-const MODES = [phrase, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, callresp];
+const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp];
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 const CATS = [
   { id: 'ear', ja: '🎧 音感・耳コピ', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },
@@ -166,7 +167,25 @@ function help() {
 <h3>ヒント</h3>
 <ul><li>iPhone ではマナーモード（側面のスイッチ）をオフにしないと音が出ません。イヤホン推奨。</li><li>スマホを横向きにすると指板が広くなります。</li><li>「ホーム画面に追加」するとアプリのように使え、オフラインでも練習できます。</li><li>パソコンでピアノに切り替えると、キーボードの A W S E D F T G Y H U J K で弾けます（Z/X でオクターブ切替）。</li></ul>`;
   const credits = `<h3>${L('音源', 'Sound credits', '音源')}</h3><p class="muted">${L('吉他、貝斯', 'Guitar & bass', 'ギター・ベース')}：Karoryfer Samples（via tonejs-instruments, Nicholaus Brosowsky）・${L('鋼琴', 'Piano', 'ピアノ')}：Salamander Grand Piano, Alexander Holm — CC BY 3.0</p>`;
-  view.replaceChildren(h('section', { class: 'card prose', html: L(zh, en, ja) + credits }));
+  const instHelp = L(`<h3>🎤 用真的樂器練</h3>
+<p>按右上角 🎤，就能用真的吉他或鋼琴回答所有模式（樂句模仿、音程、和弦構成、即興評分……），「錄音即興」還會把你和樂團一起錄下來。</p>
+<ul><li><b>原聲吉他、鋼琴</b>：直接用手機麥克風，放在樂器前 30–50 公分。</li>
+<li><b>電吉他</b>：需要一個手機用的音訊介面或吉他導線轉接器（俗稱 iRig 類，有 3.5mm 四極、Lightning、USB-C 版本），插上後瀏覽器會把它當成麥克風。</li>
+<li><b>一定要戴耳機</b>，不然伴奏會被麥克風收進去，當成你彈的音。</li>
+<li>一次彈一個音（單音旋律）辨識最準；和弦請一個一個音分開彈。</li></ul>`,
+`<h3>🎤 Practise with a real instrument</h3>
+<p>Tap 🎤 (top right) to answer every mode with your real guitar or piano. “Record a solo” also records you together with the band.</p>
+<ul><li><b>Acoustic guitar / piano</b>: just use the phone mic, 30–50 cm from the instrument.</li>
+<li><b>Electric guitar</b>: use a phone audio interface or guitar cable adapter (iRig-style; 3.5mm TRRS, Lightning or USB-C). The browser treats it as a microphone.</li>
+<li><b>Wear headphones</b>, or the backing track will be picked up as your notes.</li>
+<li>Single notes are detected best; play chords one note at a time.</li></ul>`,
+`<h3>🎤 本物の楽器で練習</h3>
+<p>右上の 🎤 を押すと、本物のギターやピアノで全モードに答えられます。「録音アドリブ」ではバンドと一緒に録音もできます。</p>
+<ul><li><b>アコギ・ピアノ</b>：スマホのマイクを楽器から 30〜50cm に置くだけ。</li>
+<li><b>エレキギター</b>：スマホ用オーディオインターフェースやギターケーブル変換（iRig タイプ、3.5mm 4 極・Lightning・USB-C）を使うと、ブラウザがマイクとして認識します。</li>
+<li><b>必ずイヤホンを</b>：伴奏がマイクに入ると、あなたの音として拾われます。</li>
+<li>単音が最も正確に検出されます。和音は 1 音ずつ弾いてください。</li></ul>`);
+  view.replaceChildren(h('section', { class: 'card prose', html: L(zh, en, ja) + instHelp + credits }));
 }
 
 // ---------- 設定 ----------
@@ -222,6 +241,32 @@ function route() {
 
 $('btn-back').addEventListener('click', () => app.go(''));
 $('btn-settings').addEventListener('click', openSettings);
+// ---------- 真實樂器輸入（麥克風／導線） ----------
+const micBtn = $('btn-mic');
+micBtn.title = L('用真的樂器輸入（麥克風或導線）', 'Play a real instrument (mic or cable)', '本物の楽器で入力（マイク／ケーブル）');
+if (!mic.supported) micBtn.hidden = true;
+mic.onNote((midi, time) => { if (!dock.hidden) inst.micNote(midi, time); });
+mic.onLevel((rms, midi) => {
+  micBtn.style.setProperty('--lv', Math.min(1, rms * 12).toFixed(2));
+  micBtn.textContent = mic.on ? (midi != null ? '🎤 ' + midiName(midi) : '🎤 …') : '🎤';
+});
+export async function toggleMic(force) {
+  const want = force ?? !mic.on;
+  if (!want) { mic.stop(); micBtn.classList.remove('on'); micBtn.textContent = '🎤'; return false; }
+  try {
+    await mic.start();
+    micBtn.classList.add('on');
+    if (!localStorage.getItem('fretmind.micTip')) {
+      localStorage.setItem('fretmind.micTip', '1');
+      toast(L('🎧 請戴耳機：不然伴奏會被麥克風收進去，當成你彈的音。', '🎧 Use headphones, or the backing track will be picked up as your notes.', '🎧 イヤホンを使ってください。伴奏がマイクに入ると、あなたの音として拾われます。'), 5000);
+    } else toast(L('🎤 已開啟：彈一個音試試', '🎤 On – play a note', '🎤 オン：1 音弾いてみて'));
+    return true;
+  } catch (e) {
+    toast(L('無法使用麥克風。請在瀏覽器允許麥克風權限。', 'Microphone unavailable – please allow microphone access.', 'マイクを使えません。ブラウザでマイクの許可をしてください。'), 4000);
+    return false;
+  }
+}
+micBtn.addEventListener('click', () => toggleMic());
 $('btn-inst').addEventListener('click', () => updateSettings({ instrument: settings().instrument === 'guitar' ? 'piano' : 'guitar' }));
 $('dlg-settings').addEventListener('click', (e) => { if (e.target.id === 'dlg-settings') e.target.close(); });
 window.addEventListener('hashchange', route);

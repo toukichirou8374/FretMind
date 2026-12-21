@@ -49,16 +49,31 @@ export class InstrumentView {
     TUNING.forEach((open, st) => { const f = midi - open; if (f >= s.fretFrom && f <= s.fretTo) out.push({ s: st, f }); });
     return out;
   }
-  emit(midi, pos) {
+  emit(midi, pos, opt = {}) {
     audio.unlock();
-    const time = audio.now();
-    if (this.get().tapSound && !this.muted) {
+    const time = opt.time ?? audio.now();
+    if (this.get().tapSound && !this.muted && !opt.silent) {
       const key = pos && pos.s != null ? 's' + pos.s : 'k' + midi;
       const prev = this.held.get(key);
       if (prev) prev.stop();
       this.held.set(key, audio.playNote(midi, { voice: this.voice, dur: this.type === 'guitar' ? 2.4 : 1.5, vel: 0.85 }));
     }
     for (const fn of [...this.listeners]) fn(midi, { pos, time });
+  }
+  /** 真實樂器（麥克風）偵測到的音：猜一個最可能的指板位置（靠近上一個位置） */
+  micNote(midi, time) {
+    let pos = { midi };
+    if (this.type === 'guitar') {
+      const s = this.get(), all = [];
+      TUNING.forEach((open, st) => { const f = midi - open; if (f >= 0 && f <= 24) all.push({ s: st, f, inRange: f >= s.fretFrom && f <= s.fretTo }); });
+      if (!all.length) return;
+      const ref = this.lastMicPos;
+      all.sort((a, b) => (b.inRange - a.inRange) || (ref ? Math.abs(a.f - ref.f) - Math.abs(b.f - ref.f) : a.f - b.f));
+      pos = { s: all[0].s, f: all[0].f, guess: true, alts: all.filter((p) => p.inRange).map(({ s: st, f }) => ({ s: st, f })) };
+      this.lastMicPos = pos;
+    }
+    this.flash(midi, 'press', pos.s != null ? pos : undefined);
+    this.emit(midi, pos, { time, silent: true });
   }
   onKey(e) {
     if (this.type !== 'piano' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
