@@ -101,3 +101,10 @@ export function importAll(text) {
   if (o.settings) updateSettings(o.settings);
 }
 export function resetStats() { d = { modes: {}, days: {}, dayModes: {} }; save(); }
+/** 清除指定模式的分數與正確率 */
+export function resetModes(ids) { ids.forEach((id) => { delete d.modes[id]; Object.values(d.dayModes).forEach((m) => { delete m[id]; }); }); save(); }
+/** 清除連續天數與日曆 */
+export function resetDays() { d.days = {}; d.dayModes = {}; save(); }
+/** 各模式的選項恢復預設 */
+export function resetModeOpts() { const { modeOpts: _, ...rest } = s; s = rest; localStorage.setItem(SKEY, JSON.stringify(s)); }
+export const statModeIds = () => Object.keys(d.modes);

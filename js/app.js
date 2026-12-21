@@ -3,7 +3,7 @@ import { InstrumentView } from './instrument.js';
 import * as audio from './audio.js';
 import { setNaming, keyName, midiName } from './theory.js';
 import { mic } from './micinput.js';
-import { settings, updateSettings, onSettings, modeStats, streak, todayModeCount, activeDays, exportAll, importAll, resetStats } from './store.js';
+import { settings, updateSettings, onSettings, modeStats, streak, todayModeCount, activeDays, exportAll, importAll, resetStats, resetModes, resetDays, resetModeOpts, statModeIds } from './store.js';
 import phrase, { phraseGuide } from './modes/phrase.js';
 import chord from './modes/chord.js';
 import interval from './modes/interval.js';
@@ -17,8 +17,9 @@ import callresp from './modes/callresp.js';
 import aijam from './modes/aijam.js';
 import songs from './modes/songs.js';
 import licks from './modes/licks.js';
+import voicelead from './modes/voicelead.js';
 
-const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp, aijam, songs, licks];
+const MODES = [phrase, phraseGuide, interval, degree, chord, chordlive, chordtrans, fretnotes, reading, assist, free, record, callresp, aijam, songs, licks, voicelead];
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 const CATS = [
   { id: 'ear', ja: '🎧 音感・耳コピ', zh: '🎧 音感・採譜', en: '🎧 Ear & transcription' },
@@ -105,7 +106,8 @@ function stats() {
     const s = modeStats(m.id);
     const last = s.sessions.slice(-12);
     const spark = h('div', { class: 'spark' }, last.map((x) => h('i', { style: { height: Math.max(4, x.score) + '%' }, title: x.score })));
-    return h('tr', null, h('td', null, `${m.icon} ${m.title()}`), h('td', null, s.n ? `${Math.round((s.ok / s.n) * 100)}% (${s.n})` : '—'), h('td', null, s.best || '—'), h('td', null, spark));
+    const del = s.n || s.sessions.length ? h('button', { class: 'icon-btn', title: L('清除這個模式的紀錄', 'Clear this mode', 'このモードの記録を消去'), onclick: () => { if (confirm(L(`清除「${m.title()}」的分數與正確率？（無法復原）`, `Clear scores for “${m.title()}”? (can’t be undone)`, `「${m.title()}」の記録を消去しますか？（元に戻せません）`))) { resetModes([m.id]); stats(); } } }, '🗑') : '';
+    return h('tr', null, h('td', null, `${m.icon} ${m.title()}`), h('td', null, s.n ? `${Math.round((s.ok / s.n) * 100)}% (${s.n})` : '—'), h('td', null, s.best || '—'), h('td', null, spark), h('td', null, del));
   });
   view.replaceChildren(
     h('section', { class: 'card' }, h('h2', null, `🔥 ${streak()} ${L('天連續練習', '-day streak', '日連続で練習中')}`), h('p', { class: 'muted' }, L('最近 28 天', 'Last 28 days', '直近 28 日')), cal),
@@ -114,7 +116,32 @@ function stats() {
       h('div', { class: 'actions' },
         btn(L('匯出', 'Export', 'エクスポート'), () => { const blob = new Blob([exportAll()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'fretmind-backup.json' }); a.click(); }),
         btn(L('匯入', 'Import', 'インポート'), () => { const i = h('input', { type: 'file', accept: '.json' }); i.onchange = async () => { try { importAll(await i.files[0].text()); toast(L('已匯入', 'Imported', 'インポートしました')); stats(); } catch { toast(L('檔案格式錯誤', 'Invalid file', 'ファイル形式が正しくありません')); } }; i.click(); }),
-        btn(L('清除紀錄', 'Reset', '記録を消去'), () => { if (confirm(L('確定要清除所有練習紀錄？', 'Delete all progress?', 'すべての練習記録を消去しますか？'))) { resetStats(); stats(); } }, 'danger'))));
+        btn('🗑 ' + L('清除紀錄…', 'Clear records…', '記録を消去…'), () => document.getElementById('clear-card')?.scrollIntoView({ behavior: 'smooth' }), 'danger'))),
+    clearCard());
+}
+
+/** 清除紀錄：勾選要刪的項目 */
+function clearCard() {
+  const IMPROV = ['assist', 'free', 'record', 'aijam', 'songs', 'callresp'];
+  const items = [
+    { id: 'improv', label: L('即興評分紀錄（輔助、自由、錄音即興、AI 對答、曲目練習、Call & Response）', 'Improv scores (assisted, free, recorded, AI trading, tune practice, call & response)', 'アドリブの採点記録（アシスト・フリー・録音・AI・曲・コール＆レスポンス）'), on: true, run: () => resetModes(IMPROV) },
+    { id: 'other', label: L('其他模式的分數與正確率（音感、和弦、指板、讀譜…）', 'Scores and accuracy of all other modes (ear, chords, fretboard, reading…)', 'その他のモードの得点と正答率（音感・コード・指板・読譜…）'), on: false, run: () => resetModes(statModeIds().filter((x) => !IMPROV.includes(x))) },
+    { id: 'days', label: L('連續天數與練習日曆', 'Streak and practice calendar', '連続日数と練習カレンダー'), on: false, run: resetDays },
+    { id: 'licks', label: L('樂句內化的進度（每一句的關卡與複習時間）', 'Lick lab progress (stages and review dates)', 'フレーズ習得の進捗（段階と復習日）'), on: false, run: () => localStorage.removeItem('fretmind.licks') },
+    { id: 'opts', label: L('各模式的選項（速度、難度等恢復預設）', 'Mode options (tempo, level… back to defaults)', '各モードの設定（テンポ・レベルなどを初期値に）'), on: false, run: resetModeOpts },
+  ];
+  const boxes = items.map((it) => { const c = h('input', { type: 'checkbox' }); c.checked = it.on; return { it, c }; });
+  return h('section', { class: 'card', id: 'clear-card' }, h('h3', null, '🗑 ' + L('清除紀錄', 'Clear records', '記録を消去')),
+    h('p', { class: 'muted' }, L('勾選要刪除的項目。刪除後無法復原，想保留可以先按上面的「匯出」備份。表格每一列右邊的 🗑 可以只清除單一模式。', 'Tick what to delete. This can’t be undone – export a backup above first if you want. The 🗑 on each table row clears just that mode.', '消去する項目を選んでください。元に戻せないので、必要なら先に「エクスポート」で保存を。表の各行の 🗑 でそのモードだけ消去できます。')),
+    h('div', { class: 'clear-list' }, boxes.map(({ it, c }) => h('label', { class: 'switch' }, c, h('span', null, it.label)))),
+    h('div', { class: 'actions' }, btn('🗑 ' + L('刪除勾選的項目', 'Delete selected', '選んだ項目を消去'), () => {
+      const sel = boxes.filter((b) => b.c.checked);
+      if (!sel.length) { toast(L('沒有勾選任何項目', 'Nothing selected', '何も選ばれていません')); return; }
+      if (!confirm(L('確定要刪除以下項目？（無法復原）\n\n', 'Delete these? (can’t be undone)\n\n', '以下を消去しますか？（元に戻せません）\n\n') + sel.map((b) => '・' + b.it.label).join('\n'))) return;
+      sel.forEach((b) => b.it.run());
+      toast(L('已刪除', 'Deleted', '消去しました'));
+      stats();
+    }, 'danger')));
 }
 
 // ---------- 說明 ----------
