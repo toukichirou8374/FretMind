@@ -1,5 +1,5 @@
 // 離線快取：先回應快取，再背景更新
-const CACHE = 'fretmind-v3';
+const CACHE = 'fretmind-v4';
 const SAMPLES = 'fretmind-samples-v1'; // 音效檔另外存，更新程式時不用重新下載
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',

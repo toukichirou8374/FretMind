@@ -110,7 +110,7 @@ function makeMode(assisted) {
         playing = false; curSeg = -1;
         inst.clear('hint'); inst.clear('next');
         drawChart();
-        const res = analyzeImprov(notes, segs, { totalBeats, blues: tl.blues, keyPc: key });
+        const res = analyzeImprov(notes, segs, { totalBeats, blues: tl.blues, keyPc: key, sw: bk.sw, spb: bk.spb, assisted });
         res.totalBeats = totalBeats;
         lastRun = { notes: notes.slice(), tl, o: { ...o }, key };
         if (!res.tooFew) recordSession(id, res.total, { prog: o.prog, tempo: o.tempo });
@@ -124,6 +124,10 @@ function makeMode(assisted) {
           h('div', { class: 'm-top' }, h('span', null, m.name), h('b', null, m.score)),
           h('div', { class: 'meter' }, h('i', { style: { width: m.score + '%' } })),
           h('div', { class: 'm-detail' }, m.detail)))));
+        if (assisted) box.append(h('p', { class: 'muted' }, 'ℹ️ ' + L('輔助模式下，「彈對的音」是提示幫你的，所以和聲只佔很少分數。分數主要看：強拍落在哪個音、換和弦怎麼走、時間感、樂句和動機。', 'In assisted mode the hints give you the right notes, so harmony counts very little. The score is mostly about which notes land on strong beats, how you move through changes, time feel, phrasing and motifs.', 'アシストモードでは「正しい音」はヒントのおかげなので、ハーモニーの配点はごくわずか。採点の中心は、強拍の音選び・コードチェンジのつなぎ・タイム感・フレーズ・モチーフです。')));
+        if (res.moments.length) box.append(...[h('h4', null, '🔍 ' + L('差在哪裡（具體位置）', 'Where it fell short', 'どこが足りなかったか（具体的な位置）')),
+          h('ol', { class: 'moments' }, res.moments.map((m) => h('li', null, m.text))),
+          res.momentCount > res.moments.length ? h('p', { class: 'muted' }, L(`另外還有 ${res.momentCount - res.moments.length} 處類似的地方。`, `${res.momentCount - res.moments.length} more similar spots.`, `ほかにも似た箇所が ${res.momentCount - res.moments.length} か所あります。`)) : null].filter(Boolean));
         box.append(timeline(res, segs));
         if (res.praise) box.append(h('p', { class: 'good' }, '👍 ' + res.praise));
         if (res.tips.length) box.append(h('h4', null, L('下次可以試試', 'Try next time', '次はこれを試そう')), h('ul', null, res.tips.map((t) => h('li', null, t))));

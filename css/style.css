@@ -126,6 +126,8 @@ a { color: var(--acc2); }
 /* 報告 */
 .report { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .report h4 { margin: 16px 0 6px; }
+.report .moments { padding-left: 1.3em; margin: 0; }
+.report .moments li { margin: 0 0 8px; line-height: 1.5; }
 .grade-row { display: flex; align-items: center; gap: 18px; justify-content: center; }
 .grade { font-size: 56px; font-weight: 900; width: 84px; height: 84px; border-radius: 20px; display: grid; place-items: center; background: var(--bg3); }
 .g-S { color: #ffd84b; } .g-A { color: var(--ok); } .g-B { color: var(--acc2); } .g-C { color: var(--gt); } .g-D { color: var(--bad); }
