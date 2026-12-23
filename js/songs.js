@@ -60,6 +60,36 @@ K:F
 "F"F2F2 "Dm7/A"F4-|"Bb7"F4 _AG "C7"FD|"F"F4-"Bb7"F4|"Am7"z4 "C7"z4|]`,
   },
   {
+    id: 'jinglebells', title: '🎄 Jingle Bells (Jazz)', by: 'James Lord Pierpont (1857)', key: 5, tempo: 160, xmas: true,
+    form: ['A', 'B', 'C', 'D'],
+    zh: '🎄 聖誕曲。1857 年的雪橇歌，改編成搖擺爵士：A、B 段是主歌，C、D 段是副歌（Jingle bells…）。旋律照原曲，和弦換成 ii–V（Gm7–C7）、副屬和弦（D7、G7）和減和弦，聽起來就有大樂隊的味道。', en: '🎄 Christmas. The 1857 sleigh song as swing jazz: the melody is unchanged, the harmony uses ii–V (Gm7–C7), secondary dominants (D7, G7) and a diminished passing chord.', ja: '🎄 クリスマス曲。1857 年のそり歌をスウィング・ジャズに。メロディは原曲のまま、コードを ii–V（Gm7–C7）、セカンダリー・ドミナント（D7、G7）、ディミニッシュに。',
+    abc: `L:1/4
+K:F
+"F6"C A G F | "Am7"C3 "D7"C/C/ | "Gm7"C A G F | D4 | "Gm7"D B A G | "C7"E4 | c c B G | "F6"A2 "D7"A2 |
+"Gm7"C A G F | "Am7"C2 "D7"C2 | "Gm7"C A G F | "Bdim"D3 D | "Gm7"D B A G | "C7"c c c c | d c B G | "F6"F2 "C7"z2 |
+"F6"A A A2 | "Dm7"A A A2 | "Gm7"A c "C7"F3/2 G/ | "F6"A2 "F7"A2 | "Bb6"B B B3/2 B/ | "F6"B A A A/A/ | "G7"A G G A | "Gm7"G2 "C7"c2 |
+"F6"A A A2 | "Am7"A A "D7"A2 | "Gm7"A c "C7"F3/2 G/ | "Am7"A2 "D7"A2 | "Gm7"B B B B | "Am7"B A "D7"A A/A/ | "Gm7"c c "C7"B G | "F6"F4 |]`,
+  },
+  {
+    id: 'deckhalls', title: '🎄 Deck the Halls (Jazz)', by: 'Traditional (Welsh)', key: 0, tempo: 150, xmas: true,
+    form: ['A', 'B'],
+    zh: '🎄 聖誕曲。威爾斯傳統曲。「Fa la la」的音階下行很適合練順階音階；改編成爵士後，每一句都落在 ii–V–I（Dm7–G7–Cmaj7）上。', en: '🎄 Christmas. Traditional Welsh. The “fa la la” scale runs are great scale practice; in this jazz version every phrase lands on a ii–V–I (Dm7–G7–Cmaj7).', ja: '🎄 クリスマス曲。ウェールズ民謡。「ファラララ」の音階下行は順次進行の練習に最適。ジャズ版では各フレーズが ii–V–I（Dm7–G7–Cmaj7）に着地します。',
+    abc: `L:1/4
+K:C
+"Cmaj7"G3/2 F/ E D | "Am7"C D E C | "Dm7"D/E/F/D/ "G7"E3/2 D/ | "C6"C B, C2 | "Cmaj7"G3/2 F/ E D | "Am7"C D E C | "Dm7"D/E/F/D/ "G7"E3/2 D/ | "C6"C B, "G7"C2 |
+"Dm7"D3/2 E/ F D | "Em7"E3/2 F/ G D | "Dm7"E/F/ G "G7"A/B/ c | "Cmaj7"B A "G7"G2 | "Cmaj7"G3/2 F/ E D | "Am7"C D E C | "Dm7"A/A/A/A/ "G7"G3/2 F/ | "C6"E D C2 |]`,
+  },
+  {
+    id: 'joyworld', title: '🎄 Joy to the World (Jazz)', by: 'Lowell Mason (1839)', key: 2, tempo: 140, xmas: true,
+    form: ['A', 'B', 'C'],
+    zh: '🎄 聖誕曲。1839 年的聖誕頌歌。開頭就是一整個大調音階往下走（d c B A G F E D），最適合在指板上找音階的形狀。爵士版把和弦換成 I–vi–ii–V 和 IV7（藍調色彩），最後加了一段 4 小節的尾奏。', en: '🎄 Christmas. The 1839 carol opens with a full descending major scale – perfect for finding the scale shape. This jazz version uses I–vi–ii–V and a bluesy IV7, with a 4-bar tag at the end.', ja: '🎄 クリスマス曲。1839 年のキャロル。冒頭はメジャースケールの下行そのもの。ジャズ版は I–vi–ii–V とブルージーな IV7、最後に 4 小節のタグ付き。',
+    abc: `L:1/4
+K:D
+"Dmaj7"d2 c3/2 B/ | "Bm7"A3 G | "Em7"F2 "A7"E2 | "D6"D3 A | "Gmaj7"B3 B | "A7"c3 c | "Bm7"d3 d | "D6"d c B A |
+"Gmaj7"A3/2 G/ "A7"F d | "D6"d c B A | "Gmaj7"A3/2 G/ "A7"F F | "Dmaj7"F F F F/G/ | "Bm7"A3 G/F/ | "Em7"E E E E/F/ | "A7"G3 F/E/ | "D6"D "G7"d2 B |
+"Dmaj7"A3/2 G/ "B7"F G | "Em7"F2 "A7"E2 | "D6"D4 | "G7"z d2 B | "Dmaj7"A3/2 G/ "B7"F G | "Em7"F2 "A7"E2 | "D6"D4 | "Em7"z2 "A7"z2 |]`,
+  },
+  {
     id: 'unline', title: 'Unline', by: '原創指彈曲', key: 4, tempo: 182, own: true,
     form: ['1A', '1B', '2A', '2B', '3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'],
     zh: '原創的指彈吉他曲（依 Klangio 採譜的 MIDI 和譜面收錄）。原曲 ♩=91 的 16 分音符搖擺，這裡記成 ♩=182 的 8 分音符搖擺（一小節＝原曲半小節），聽起來一樣，可以調慢練。老師彈主旋律時彈整首指彈；輪到你時彈最上面的旋律線。',
