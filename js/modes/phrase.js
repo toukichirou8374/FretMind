@@ -1,6 +1,7 @@
 import { h, L, shell, chips, toggle, btn, scoreBar, toast, field } from '../ui.js';
 import { genPhrase } from '../phrases.js';
 import { renderStaff } from '../notation.js';
+import { InstrumentView } from '../instrument.js';
 import * as audio from '../audio.js';
 import { mod, keyName, FLAT_KEYS } from '../theory.js';
 import { modeOpts, recordHit } from '../store.js';
@@ -25,7 +26,7 @@ function makePhraseMode(guided) {
   title: () => (guided ? L('導航樂句', 'Guided phrases', 'ガイド付きフレーズ') : L('樂句模仿', 'Phrase imitation', 'フレーズ模倣')),
   desc: () => (guided ? L('聽完後依序顯示下一個音的位置，跟著點，記住樂句在指板上的形狀', 'After listening, each next note lights up in turn – follow it and learn the phrase’s shape', '聴いた後、次の音の位置が順番に光る。たどってフレーズの形を覚えよう') : L('聽一段爵士樂句，用指板/鍵盤彈出來', 'Hear a jazz phrase and play it back', 'ジャズのフレーズを聴いて、指板／鍵盤で弾き返す')),
   mount(root, { inst }) {
-    const o = modeOpts(id, { level: 2, staff: guided ? 'before' : 'after', comp: true, first: true, exact: true, tempo: 90, trail: true });
+    const o = modeOpts(id, { level: 2, staff: guided ? 'before' : 'after', comp: true, first: true, exact: true, tempo: 90, trail: true, scale: true });
     const sb = scoreBar();
     const ui = shell(root, {
       intro: guided ? L('先聽一次，接著指板會一個一個亮出下一個音（藍色虛線圈＋編號），跟著點。重複幾次，手指就會記住這個樂句的形狀。', 'Listen once, then the next note lights up (blue dashed circle with its number) – follow along. Repeat a few times and your hand learns the shape.', 'まず聴いて、次の音が順番に光ります（青い点線の丸＋番号）。たどって弾きましょう。数回くり返すと指がフレーズの形を覚えます。') : L('聽完樂句後，依序在下方點出每一個音。答完會顯示譜面與指板位置。', 'Listen, then tap each note in order below. The score and positions are shown afterwards.', 'フレーズを聴いたら、下で 1 音ずつ順番にタップ。答えると譜面と指板の位置が表示されます。'),
@@ -35,6 +36,7 @@ function makePhraseMode(guided) {
         field(L('速度', 'Tempo', 'テンポ'), chips([60, 80, 90, 110, 130].map((v) => ({ v, label: String(v) })), o.tempo, (v) => { o.tempo = v; })),
         toggle(L('和弦伴奏', 'Chord backing', 'コード伴奏'), o.comp, (v) => { o.comp = v; }),
         guided ? toggle(L('保留已彈過的位置（看出形狀）', 'Keep played notes visible (see the shape)', '弾いた位置を残す（形が見える）'), o.trail, (v) => { o.trail = v; draw(); }) : toggle(L('提示第一個音', 'Show first note', '最初の音をヒント表示'), o.first, (v) => { o.first = v; draw(); }),
+        toggle(L('答完顯示這個調的音階', 'Show the key’s scale afterwards', '答えた後にキーのスケールを表示'), o.scale, (v) => { o.scale = v; draw(); }),
         toggle(L('要求正確八度', 'Exact octave', 'オクターブも正確に'), o.exact, (v) => { o.exact = v; }),
       ],
     });
@@ -64,7 +66,7 @@ function makePhraseMode(guided) {
       }
       inst.clear('q');
       const at = (i) => (inst.type === 'guitar' && shape[i]?.s != null ? { pos: shape[i] } : { midi: seq[i].midi });
-      if (done) inst.mark('q', seq.map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) })));
+      if (done) inst.mark('q', [...(o.scale ? InstrumentView.keyScaleMarks(q.key) : []), ...seq.map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) }))]);
       else if (guided) {
         if (navOn) {
           const marks = o.trail ? seq.slice(0, idx).map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) })) : [];

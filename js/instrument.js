@@ -88,6 +88,12 @@ export class InstrumentView {
   // ---------- 標記 ----------
   mark(layer, marks) { this.layers.set(layer, marks); this.drawMarks(); }
   clear(layer) { if (layer) this.layers.delete(layer); else this.layers.clear(); this.drawMarks(); }
+  /** 整個調的音階（灰色，主音紅色）：彈完後畫在已彈音符底下，看出樂句在音階裡的位置 */
+  static keyScaleMarks(key, minor = false) {
+    const rels = minor ? [0, 2, 3, 5, 7, 8, 11] : [0, 2, 4, 5, 7, 9, 11];
+    const labs = minor ? ['1', '2', '♭3', '4', '5', '♭6', '7'] : ['1', '2', '3', '4', '5', '6', '7'];
+    return rels.map((r, i) => ({ pc: key + r, cls: r === 0 ? 'root' : 'sc', label: labs[i] }));
+  }
   /** 以和弦產生提示標記 */
   static chordMarks(root, q, { mode = 'scale', label = 'degree', ctxFlat = false } = {}) {
     const iv = QUAL[q].iv, out = [];

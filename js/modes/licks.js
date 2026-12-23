@@ -7,6 +7,7 @@ import { renderStaff } from '../notation.js';
 import { modeOpts, recordHit } from '../store.js';
 import { phraseRange, playPhrase, big } from './common.js';
 import { shapeFor } from './phrase.js';
+import { InstrumentView } from '../instrument.js';
 import { LICKS, LICK_CATS, lickIn, staffSeq, lickState, lickResult, isDue } from '../licks.js';
 
 const STEPS = [
@@ -83,7 +84,7 @@ export default {
     }
     const at = (i) => (inst.type === 'guitar' && shape[i]?.s != null ? { pos: shape[i] } : { midi: seq[i].midi });
     function marks() {
-      if (phase === 'done') { inst.mark('q', seq.map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) }))); return; }
+      if (phase === 'done') { const last = q.chords[q.chords.length - 1], minor = last.rel === 0 && /^m/.test(last.q) && !/^maj/.test(last.q); inst.mark('q', [...InstrumentView.keyScaleMarks(key, minor), ...seq.map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) }))]); return; }
       if (phase === 'watch') { inst.mark('q', seq.map((n, i) => ({ ...at(i), cls: i === 0 ? 'target' : 'next', label: String(i + 1) }))); return; }
       if (phase !== 'play') { inst.clear('q'); return; }
       if (step === 0) inst.mark('q', [...seq.slice(0, idx).map((n, i) => ({ ...at(i), cls: 'seq', label: String(i + 1) })), { ...at(idx), cls: 'next', label: String(idx + 1) }]);

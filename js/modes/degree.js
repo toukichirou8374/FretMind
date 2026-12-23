@@ -3,6 +3,7 @@ import * as audio from '../audio.js';
 import { mod, pick, rand, DEGREES, keyName, closeVoicing, pcName, useFlat } from '../theory.js';
 import { modeOpts, recordHit } from '../store.js';
 import { levelChips, big, pickKey } from './common.js';
+import { InstrumentView } from '../instrument.js';
 
 const SETS = { 1: [0, 4, 7], 2: [0, 2, 4, 5, 7, 9, 11], 3: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
 
@@ -40,7 +41,7 @@ export default {
       ui.stage.replaceChildren(big(done ? `${deg.lab}  ·  ${deg.sol}` : '?', 'chord-name'),
         h('div', { class: 'answer-grid deg' }, SETS[o.level].map((r) => h('button', { class: 'ans', onclick: () => answer(r) }, h('b', null, DEGREES[r].lab), h('small', null, DEGREES[r].sol)))));
       inst.clear('q');
-      inst.mark('q', done ? [{ pc: key, cls: 'root', label: '1' }, { pc: key + rel, cls: 'target', label: deg.lab }] : []);
+      inst.mark('q', done ? [...InstrumentView.keyScaleMarks(key), { pc: key + rel, cls: 'target', label: deg.lab }] : []);
     }
     function next(forceKey = false) {
       clearTimeout(timer);
