@@ -30,7 +30,7 @@
 | | **自由即興** | 沒有提示，只有伴奏和你的耳朵 |
 | | **錄音即興（真樂器）** | 用手機麥克風或導線接真的吉他/鋼琴，跟樂團一起錄音、回放、存檔並評分 |
 | | **AI 對答（交換四小節）** | 你彈 2 或 4 小節，AI（Google Magenta Improv RNN，在瀏覽器內執行、不連任何 API）聽完順著和弦回答，像跟樂手輪流 solo |
-| | **曲目練習（跟老師輪流）** | 真正的曲子（When the Saints、Bill Bailey、Sweet Georgia Brown、Honeysuckle Rose）。曲子不停，每 8 小節和老師交換伴奏／主旋律／即興，一圈輪不完就在下一遍接著輪；最後一遍由你彈主旋律收尾。伴奏可選「只練節奏」或「彈 shell voicing」 |
+| | **曲目練習（跟老師輪流）** | 真正的曲子（When the Saints、Bill Bailey、Sweet Georgia Brown、Honeysuckle Rose，以及爵士版聖誕曲 Jingle Bells、Deck the Halls、Joy to the World）。曲子不停，每 8 小節和老師交換伴奏／主旋律／即興，一圈輪不完就在下一遍接著輪；最後一遍由你彈主旋律收尾。伴奏可選「只練節奏」或「彈 shell voicing」 |
 | | **樂句內化（經典語彙）** | 16 句經典樂句（ii–V、包圍音、bebop 音階、小調、藍調、收尾），四關：跟著導航→憑記憶→換調→跟樂團；1/3/7/21 天間隔複習；即興時用出來會被認出 |
 | | **Call & Response** | 樂團不停，電腦彈 2 小節、你在下 2 小節在拍子上模仿，評音高與節奏 |
 
