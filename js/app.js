@@ -3,6 +3,7 @@ import { InstrumentView } from './instrument.js';
 import * as audio from './audio.js';
 import { setNaming, keyName, midiName } from './theory.js';
 import { mic } from './micinput.js';
+import { Amp } from './amp.js';
 import { settings, updateSettings, onSettings, modeStats, streak, todayModeCount, activeDays, exportAll, importAll, resetStats, resetModes, resetDays, resetModeOpts, statModeIds } from './store.js';
 import phrase, { phraseGuide } from './modes/phrase.js';
 import chord from './modes/chord.js';
@@ -237,6 +238,10 @@ function openSettings() {
     field(L('練習用的調', 'Practice key', '練習するキー'), select([{ v: 'random', label: L('隨機', 'Random', 'ランダム') }, ...Array.from({ length: 12 }, (_, k) => ({ v: String(k), label: keyName(k) }))], s.key, (v) => updateSettings({ key: v }))),
     field(L('音色', 'Sound', '音色'), chips([{ v: 'sample', label: L('真實錄音', 'Real recordings', '生音（サンプル）') }, { v: 'synth', label: L('合成', 'Synth', 'シンセ') }], s.tone, (v) => updateSettings({ tone: v }))),
     field(L('音量', 'Volume', '音量'), h('input', { type: 'range', min: 0, max: 1.2, step: 0.05, value: s.volume, oninput: (e) => updateSettings({ volume: +e.target.value }) })),
+    field(L('手機當音箱（只限導線／介面輸入）', 'Phone as amp (cable/interface only)', 'スマホをアンプに（ケーブル入力のみ）'), h('div', null,
+      chips([{ v: 'off', label: L('關', 'Off', 'オフ') }, { v: 'jazz', label: L('爵士', 'Jazz', 'ジャズ') }, { v: 'clean', label: L('乾淨', 'Clean', 'クリーン') }, { v: 'crunch', label: L('輕破音', 'Crunch', 'クランチ') }, { v: 'drive', label: L('破音', 'Drive', 'ドライブ') }], s.amp, (v) => updateSettings({ amp: v })),
+      h('input', { type: 'range', min: 0, max: 1.5, step: 0.05, value: s.ampVol, oninput: (e) => updateSettings({ ampVol: +e.target.value }) }),
+      h('small', { class: 'muted' }, L('開啟 🎤 後，吉他聲會從手機或耳機放出來。用手機內建麥克風時請保持「關」，不然喇叭和麥克風會互相回授發出尖叫聲。藍牙耳機延遲大，建議用有線耳機或手機喇叭。', 'With 🎤 on, your guitar plays through the phone or headphones. Keep this Off when using the built-in mic, or it will feed back. Bluetooth headphones lag – use wired ones or the speaker.', '🎤 をオンにすると、ギターの音がスマホやイヤホンから出ます。内蔵マイクのときは「オフ」に（ハウリングします）。Bluetooth イヤホンは遅延が大きいので、有線かスピーカーで。')))),
     toggle(L('左手指板', 'Left-handed fretboard', '左利き用指板'), s.leftHanded, (v) => updateSettings({ leftHanded: v })),
     toggle(L('按下時發出聲音', 'Sound on tap', 'タップ時に音を鳴らす'), s.tapSound, (v) => updateSettings({ tapSound: v })),
     toggle(L('在指板上顯示所有音名（初學輔助）', 'Show all note names (beginner aid)', '指板に全音名を表示（初心者向け）'), s.allNames, (v) => updateSettings({ allNames: v })),
@@ -281,11 +286,16 @@ mic.onLevel((rms, midi) => {
   micBtn.style.setProperty('--lv', Math.min(1, rms * 12).toFixed(2));
   micBtn.textContent = mic.on ? (midi != null ? '🎤 ' + midiName(midi) : '🎤 …') : '🎤';
 });
+let amp = null;
+onSettings((s, patch) => { if (amp && ('amp' in patch || 'ampVol' in patch)) amp.set(s.amp, s.ampVol); });
 export async function toggleMic(force) {
   const want = force ?? !mic.on;
-  if (!want) { mic.stop(); micBtn.classList.remove('on'); micBtn.textContent = '🎤'; return false; }
+  if (!want) { if (amp) { amp.disconnect(); amp = null; } mic.stop(); micBtn.classList.remove('on'); micBtn.textContent = '🎤'; return false; }
   try {
     await mic.start();
+    if (amp) amp.disconnect();
+    amp = new Amp(mic.source);
+    amp.set(settings().amp, settings().ampVol);
     micBtn.classList.add('on');
     if (!localStorage.getItem('fretmind.micTip')) {
       localStorage.setItem('fretmind.micTip', '1');

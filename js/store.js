@@ -17,6 +17,8 @@ const defaults = () => ({
   tone: 'sample',
   key: 'random',
   hintLabel: 'degree',
+  amp: 'off',
+  ampVol: 0.8,
 });
 
 function load(key, def) {
