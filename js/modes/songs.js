@@ -256,7 +256,9 @@ export default {
         else if (r[1] === 'm') secMel.forEach((n) => ev.push({ t: T(n.beat), fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }) }));
         if (r[1] === 's') {
           const segs = bk.segments.filter((g) => g.gStart >= s0 && g.gStart < s0 + secBeats).map((g) => ({ ...g, gStart: g.gStart - s0 }));
-          genSolo(segs, { lo, hi, totalBeats: secBeats, sw: bk.sw }).forEach((n) => ev.push({ t: bk.startT + (n.beat + s0) * spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }), ui: () => inst.flash(n.midi, 'ok') }));
+          // 老師的即興也用一條固定的指法（不然同一個音的所有位置會一起亮）
+          const sol = genSolo(segs, { lo, hi, totalBeats: secBeats, sw: bk.sw }), sh = shapeFor(inst, sol.map((n) => n.midi));
+          sol.forEach((n, i) => { const p = sh[i]?.s != null ? sh[i] : undefined; ev.push({ t: bk.startT + (n.beat + s0) * spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * spb * 0.95), vel: 0.9, voice: tVoice(), dest: bus }), ui: () => { inst.flash(n.midi, 'ok', p); inst.scrollTo(n.midi, p); } }); });
         }
         if (r[0] === 'm' && o.guide) secMel.forEach((n, i) => ev.push({ t: T(n.beat) - Math.min(0.5, (n.beat - (secMel[i - 1]?.beat ?? n.beat - 1)) * 0.5) * spb, ui: () => guideNote(k, i, shape) }));
         ev.push({ t: bk.startT + (s0 + secBeats + 0.3) * spb, ui: () => judge(k) });

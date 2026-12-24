@@ -123,7 +123,7 @@ export default {
       ai.push({ sec, notes: list });
       const shape = shapeFor(inst, list.map((n) => n.midi));
       const now = tr.elapsed();
-      tr.add(list.map((n, i) => ({ t: bk.startT + swingPos(n.beat, bk.sw) * bk.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * bk.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => inst.flash(n.midi, 'ok', shape[i]?.s != null ? shape[i] : undefined) }))
+      tr.add(list.map((n, i) => ({ t: bk.startT + swingPos(n.beat, bk.sw) * bk.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * bk.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => { const p = shape[i]?.s != null ? shape[i] : undefined; inst.flash(n.midi, 'ok', p); inst.scrollTo(n.midi, p); } }))
         .filter((e) => e.t > now + 0.25));
     }
 
@@ -152,9 +152,9 @@ export default {
       renderStaff(host, seq, { flat: FLAT_KEYS.has(key), guitar: inst.type === 'guitar' });
     }
 
-    const off = inst.onPress((midi, { time }) => {
+    const off = inst.onPress((midi, { time, pos }) => {
       if (!playing || !tr) return;
-      notes.push({ beat: (tr.elapsed(time) - bk.startT) / bk.spb, midi });
+      notes.push({ beat: (tr.elapsed(time) - bk.startT) / bk.spb, midi, pos });
     });
 
     function replay() {
@@ -163,7 +163,9 @@ export default {
       const b2 = buildBacking(tl, { tempo: o.tempo, style: 'swing', countIn: 1, choruses: o.choruses });
       const ev = b2.events.slice();
       const all = [...notes.map((n) => ({ ...n, dur: 0.5 })), ...ai.flatMap((x) => x.notes.map((n) => ({ ...n, beat: swingPos(n.beat, b2.sw) })))];
-      all.forEach((n) => ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * b2.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => inst.flash(n.midi, 'ok') }));
+      all.sort((a, b) => a.beat - b.beat);
+      const sh = shapeFor(inst, all.map((n) => n.midi));
+      all.forEach((n, i) => { const p = n.pos ?? (sh[i]?.s != null ? sh[i] : undefined); ev.push({ t: b2.startT + n.beat * b2.spb, fn: (at, bus) => audio.playNote(n.midi, { time: at, dur: Math.max(0.2, n.dur * b2.spb * 0.95), voice: inst.voice, vel: 0.95, dest: bus }), ui: () => { inst.flash(n.midi, 'ok', p); inst.scrollTo(n.midi, p); } }); });
       tr = new audio.Transport();
       tr.start(ev);
     }
